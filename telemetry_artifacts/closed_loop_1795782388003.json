@@ -1,0 +1,134 @@
+{
+  "runId": "1795782388003",
+  "startedAt": "2026-11-27T12:26:28.005Z",
+  "scope": "Loopback-only testbed; harmless HTML marker; no script execution",
+  "case": "reflected DOM flow",
+  "ast": {
+    "before": {
+      "sources": [
+        {
+          "variable": "message",
+          "line": 1
+        }
+      ],
+      "sinks": [
+        {
+          "name": "innerHTML",
+          "line": 3,
+          "reachable": true,
+          "variable": "message"
+        }
+      ],
+      "summary": {
+        "totalSources": 1,
+        "totalSinks": 1,
+        "potentialFlows": 1
+      }
+    },
+    "after": {
+      "sources": [
+        {
+          "variable": "message",
+          "line": 1
+        }
+      ],
+      "sinks": [],
+      "summary": {
+        "totalSources": 1,
+        "totalSinks": 0,
+        "potentialFlows": 0
+      }
+    }
+  },
+  "replay": {
+    "before": {
+      "markerRenderedAsMarkup": true,
+      "domSnapshot": "<strong>ProofLock harmless marker</strong>"
+    },
+    "after": {
+      "markerRenderedAsMarkup": false,
+      "textContent": "<strong>ProofLock harmless marker</strong>"
+    }
+  },
+  "remediation": {
+    "vulnerability": "DOM_REFLECTED_SINK",
+    "original": "output.innerHTML = message;",
+    "patch": "output.textContent = message; // Patched: Use textContent to prevent script execution",
+    "recommendation": "Replaced unsafe `innerHTML` assignment with `textContent` to ensure user input is treated as plain text rather than executable markup.",
+    "timestamp": "2026-11-27T12:26:29.810Z"
+  },
+  "regression": {
+    "status": "passed",
+    "input": "Plain text with **markdown** and & entities",
+    "outputPreserved": true
+  },
+  "consoleEvents": [],
+  "networkEvents": [
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50793/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50793/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50793/app.js"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50793/app.js"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50793/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50793/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50793/app.js"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50793/app.js"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50793/?message=Plain+text+with+**markdown**+and+%26+entities"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50793/?message=Plain+text+with+**markdown**+and+%26+entities"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50793/app.js"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50793/app.js"
+    }
+  ],
+  "snapshots": {
+    "before": "closed_loop_1795782388003_before.png",
+    "after": "closed_loop_1795782388003_after.png"
+  },
+  "status": "passed",
+  "completedAt": "2026-11-27T12:26:29.943Z"
+}

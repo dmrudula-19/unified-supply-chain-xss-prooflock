@@ -1,4 +1,4 @@
-import { fetchDashboard, runAstAnalysis, runRegressionSuite } from "./api.js";
+import { fetchDashboard, runAstAnalysis, runRegressionSuite, runSandboxTarget } from "./api.js";
 
 let refreshInProgress = false;
 
@@ -46,11 +46,18 @@ function renderWorkflow(workflow, latestTest) {
 
 function renderAstTargets(targets) {
   const select = document.getElementById("ast-target");
+  const sandboxSelect = document.getElementById("sandbox-target");
+  const sandboxTargets = targets.filter((target) => target.endsWith(".js"));
   const selected = select.value;
+  const sandboxSelected = sandboxSelect.value;
   select.innerHTML = targets.length
     ? targets.map((target) => `<option value="${escapeHtml(target)}">${escapeHtml(target)}</option>`).join("")
-    : `<option value="">No JavaScript targets found</option>`;
+    : `<option value="">No JavaScript or TypeScript targets found</option>`;
+  sandboxSelect.innerHTML = sandboxTargets.length
+    ? sandboxTargets.map((target) => `<option value="${escapeHtml(target)}">${escapeHtml(target)}</option>`).join("")
+    : `<option value="">No JavaScript sandbox targets found</option>`;
   if (targets.includes(selected)) select.value = selected;
+  if (sandboxTargets.includes(sandboxSelected)) sandboxSelect.value = sandboxSelected;
 }
 
 function renderAstResult(ast) {
@@ -80,14 +87,22 @@ function renderAstResult(ast) {
     `${summary.totalSources} sources · ${summary.totalSinks} sinks`,
     summary.potentialFlows ? "delta-bad" : "delta-ok"
   );
-  const sinkRows = (latest.sinks || []).map((sink) => `
+  const sinkRows = (latest.sinks || []).map((sink) => {
+    const trace = sink.trace
+      ? [
+          ...sink.trace.calls.map((call) => `${call.caller} -> ${call.callee}`),
+          ...sink.trace.dataFlow
+        ].join(" -> ")
+      : sink.variable || "—";
+    return `
     <tr>
       <td>${escapeHtml(sink.name)}</td>
       <td>${escapeHtml(sink.line)}</td>
-      <td>${sink.reachable ? "Reachable" : "No tainted flow"}</td>
-      <td>${escapeHtml(sink.variable || "—")}</td>
+      <td>${escapeHtml(sink.classification || "No tainted flow")}</td>
+      <td>${escapeHtml(trace)}</td>
     </tr>
-  `).join("");
+  `;
+  }).join("");
   result.innerHTML = `
     <div class="analysis-summary">
       <span><strong>${escapeHtml(summary.totalSources)}</strong> sources</span>
@@ -95,7 +110,8 @@ function renderAstResult(ast) {
       <span><strong>${escapeHtml(summary.potentialFlows)}</strong> potential flows</span>
     </div>
     <p class="result-caption">${escapeHtml(latest.status)} · ${escapeHtml(latest.target || "")}</p>
-    ${sinkRows ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Sink</th><th>Line</th><th>Flow</th><th>Variable</th></tr></thead><tbody>${sinkRows}</tbody></table></div>` : `<p class="result-caption">No dangerous sinks were identified in this target.</p>`}
+    <p class="result-caption">${escapeHtml(summary.confirmedReachable || 0)} confirmed · ${escapeHtml(summary.potentiallyReachable || 0)} potential · ${escapeHtml(summary.unreachable || 0)} unreachable</p>
+    ${sinkRows ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Sink</th><th>Line</th><th>Classification</th><th>Source-to-sink trace</th></tr></thead><tbody>${sinkRows}</tbody></table></div>` : `<p class="result-caption">No dangerous sinks were identified in this target.</p>`}
     <p class="result-caption">Evidence: <a href="/api/artifacts/artifacts/${encodeURIComponent(latest.artifact)}">${escapeHtml(latest.artifact)}</a></p>
   `;
 }
@@ -225,6 +241,39 @@ document.getElementById("ast-form").addEventListener("submit", async (event) => 
   } finally {
     button.disabled = false;
     button.textContent = "Run AST analysis";
+  }
+});
+
+document.getElementById("sandbox-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("sandbox-run-btn");
+  const result = document.getElementById("sandbox-result");
+  button.disabled = true;
+  button.textContent = "Running…";
+  result.textContent = "Executing the target in a bounded child process…";
+  try {
+    const report = await runSandboxTarget(document.getElementById("sandbox-target").value);
+    const artifactName = report.artifact.split("/").pop();
+    document.getElementById("sandbox-run-status").textContent =
+      `${report.status} · ${formatTimestamp(report.finishedAt)}`;
+    result.innerHTML = `
+      <div class="analysis-summary">
+        <span class="result-status ${escapeHtml(report.status.toLowerCase())}">${escapeHtml(report.status)}</span>
+        <span><strong>${escapeHtml(report.exitCode ?? "—")}</strong> exit code</span>
+        <span><strong>${escapeHtml(report.durationMs)}</strong> ms</span>
+      </div>
+      <p class="result-caption">Target: ${escapeHtml(report.target)}</p>
+      <p class="result-caption">${escapeHtml(report.securityEnforcement?.networkPolicy || "")}</p>
+      ${report.runtimeOutputs?.stderr ? `<pre class="error-output">${escapeHtml(report.runtimeOutputs.stderr)}</pre>` : ""}
+      ${report.runtimeOutputs?.stdout ? `<pre class="error-output">${escapeHtml(report.runtimeOutputs.stdout)}</pre>` : ""}
+      <p class="result-caption">Evidence: <a href="/api/artifacts/artifacts/${encodeURIComponent(artifactName)}">${escapeHtml(report.artifact)}</a></p>
+    `;
+    await refreshDashboard();
+  } catch (error) {
+    result.textContent = `Sandbox execution failed: ${error.message}`;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Run in sandbox";
   }
 });
 

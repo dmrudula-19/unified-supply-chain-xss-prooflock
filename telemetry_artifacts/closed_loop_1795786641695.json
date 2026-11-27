@@ -1,0 +1,282 @@
+{
+  "runId": "1795786641695",
+  "startedAt": "2026-11-27T13:37:21.697Z",
+  "scope": "Loopback-only testbed; harmless HTML marker; no script execution",
+  "case": "reflected DOM flow",
+  "ast": {
+    "before": {
+      "filePath": "C:\\Users\\Admin\\unified-supply-chain-xss-prooflock\\tests\\testbed\\reflected_app.js",
+      "sources": [
+        {
+          "name": "location.search",
+          "variable": "message",
+          "line": 1,
+          "column": 37
+        }
+      ],
+      "sinks": [
+        {
+          "findingId": "6883d99dd957c15e61cf",
+          "name": "innerHTML",
+          "line": 3,
+          "column": 1,
+          "endColumn": 27,
+          "reachable": true,
+          "classification": "Confirmed Reachable",
+          "function": "<module>",
+          "variable": "message",
+          "sources": [
+            {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            }
+          ],
+          "traces": [
+            {
+              "source": {
+                "name": "location.search",
+                "line": 1,
+                "column": 37,
+                "variable": "message"
+              },
+              "dataFlow": [
+                "message",
+                "innerHTML@3"
+              ],
+              "entrypoint": "<module>",
+              "entrypointReason": "module-execution",
+              "calls": []
+            }
+          ],
+          "trace": {
+            "source": {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            },
+            "dataFlow": [
+              "message",
+              "innerHTML@3"
+            ],
+            "entrypoint": "<module>",
+            "entrypointReason": "module-execution",
+            "calls": []
+          },
+          "runtimeEvidence": [
+            {
+              "sink": "innerHTML",
+              "line": 3,
+              "column": 18,
+              "executed": true,
+              "taintedValueObserved": true
+            }
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "findingId": "6883d99dd957c15e61cf",
+          "name": "innerHTML",
+          "line": 3,
+          "column": 1,
+          "endColumn": 27,
+          "reachable": true,
+          "classification": "Confirmed Reachable",
+          "function": "<module>",
+          "variable": "message",
+          "sources": [
+            {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            }
+          ],
+          "traces": [
+            {
+              "source": {
+                "name": "location.search",
+                "line": 1,
+                "column": 37,
+                "variable": "message"
+              },
+              "dataFlow": [
+                "message",
+                "innerHTML@3"
+              ],
+              "entrypoint": "<module>",
+              "entrypointReason": "module-execution",
+              "calls": []
+            }
+          ],
+          "trace": {
+            "source": {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            },
+            "dataFlow": [
+              "message",
+              "innerHTML@3"
+            ],
+            "entrypoint": "<module>",
+            "entrypointReason": "module-execution",
+            "calls": []
+          },
+          "runtimeEvidence": [
+            {
+              "sink": "innerHTML",
+              "line": 3,
+              "column": 18,
+              "executed": true,
+              "taintedValueObserved": true
+            }
+          ]
+        }
+      ],
+      "callGraph": {
+        "entrypoints": [],
+        "functions": []
+      },
+      "summary": {
+        "totalSources": 1,
+        "totalSinks": 1,
+        "totalFlows": 1,
+        "confirmedReachable": 1,
+        "potentiallyReachable": 0,
+        "unreachable": 0,
+        "potentialFlows": 1
+      }
+    },
+    "after": {
+      "filePath": "C:\\Users\\Admin\\AppData\\Local\\Temp\\prooflock-closed-loop-zmQEqS\\reflected_app_fixed.js",
+      "sources": [
+        {
+          "name": "location.search",
+          "variable": "message",
+          "line": 1,
+          "column": 37
+        }
+      ],
+      "sinks": [],
+      "findings": [],
+      "callGraph": {
+        "entrypoints": [],
+        "functions": []
+      },
+      "summary": {
+        "totalSources": 1,
+        "totalSinks": 0,
+        "totalFlows": 0,
+        "confirmedReachable": 0,
+        "potentiallyReachable": 0,
+        "unreachable": 0,
+        "potentialFlows": 0
+      }
+    }
+  },
+  "replay": {
+    "before": {
+      "markerRenderedAsMarkup": true,
+      "domSnapshot": "<strong>ProofLock harmless marker</strong>"
+    },
+    "after": {
+      "markerRenderedAsMarkup": false,
+      "textContent": "<strong>ProofLock harmless marker</strong>"
+    }
+  },
+  "remediation": {
+    "vulnerability": "DOM_REFLECTED_SINK",
+    "original": "output.innerHTML = message;",
+    "patch": "output.textContent = message; // Patched: Use textContent to prevent script execution",
+    "recommendation": "Replaced unsafe `innerHTML` assignment with `textContent` to ensure user input is treated as plain text rather than executable markup.",
+    "timestamp": "2026-11-27T13:37:23.436Z"
+  },
+  "regression": {
+    "status": "passed",
+    "input": "Plain text with **markdown** and & entities",
+    "outputPreserved": true
+  },
+  "consoleEvents": [],
+  "networkEvents": [
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:64146/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:64146/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:64146/app.js"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:64146/app.js"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:64146/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:64146/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:64146/app.js"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:64146/app.js"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:64146/?message=Plain+text+with+**markdown**+and+%26+entities"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:64146/?message=Plain+text+with+**markdown**+and+%26+entities"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:64146/app.js"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:64146/app.js"
+    }
+  ],
+  "snapshots": {
+    "before": "closed_loop_1795786641695_before.png",
+    "after": "closed_loop_1795786641695_after.png"
+  },
+  "status": "passed",
+  "runtimeCorrelation": [
+    {
+      "sink": "innerHTML",
+      "line": 3,
+      "column": 18,
+      "executed": true,
+      "taintedValueObserved": true
+    }
+  ],
+  "completedAt": "2026-11-27T13:37:23.613Z"
+}

@@ -1,0 +1,14 @@
+{
+  "target": "src/ast-engine/advanced_taint_parser.js",
+  "timestamp": "2026-11-27T12:46:41.898Z",
+  "status": "No reachable flows",
+  "analysis": {
+    "sources": [],
+    "sinks": [],
+    "summary": {
+      "totalSources": 0,
+      "totalSinks": 0,
+      "potentialFlows": 0
+    }
+  }
+}

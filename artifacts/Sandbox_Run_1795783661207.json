@@ -1,0 +1,19 @@
+{
+  "target": "src/ast-engine/vulnerable_test.js",
+  "mode": "isolated-child-process",
+  "status": "RUNTIME_ERROR",
+  "exitCode": 1,
+  "timedOut": false,
+  "signal": null,
+  "startedAt": "2026-11-27T12:47:41.095Z",
+  "finishedAt": "2026-11-27T12:47:41.207Z",
+  "durationMs": 112,
+  "runtimeOutputs": {
+    "stdout": "",
+    "stderr": "C:\\Users\\Admin\\unified-supply-chain-xss-prooflock\\src\\ast-engine\\vulnerable_test.js:2\r\nconst untrustedInput = req.body.userInput;\r\n                       ^\r\n\r\nReferenceError: req is not defined\r\n    at Object.<anonymous> (C:\\Users\\Admin\\unified-supply-chain-xss-prooflock\\src\\ast-engine\\vulnerable_test.js:2:24)\r\n    at Module._compile (node:internal/modules/cjs/loader:1761:14)\r\n    at Object..js (node:internal/modules/cjs/loader:1893:10)\r\n    at Module.load (node:internal/modules/cjs/loader:1481:32)\r\n    at Module._load (node:internal/modules/cjs/loader:1300:12)\r\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\r\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\r\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\r\n    at node:internal/main/run_main_module:33:47\r\n\r\nNode.js v24.12.0"
+  },
+  "securityEnforcement": {
+    "networkPolicy": "Application-level isolation only; no OS/container network enforcement",
+    "processTimeoutMs": 5000
+  }
+}

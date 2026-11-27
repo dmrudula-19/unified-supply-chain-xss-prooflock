@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
 const { analyzeFile } = require("../ast-engine/Parser.js");
+const { runSandboxScript } = require("../engine/sandbox_runner.js");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -38,9 +39,13 @@ function readJson(filePath) {
 
 function listAstTargets() {
   return fs.readdirSync(AST_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".js"))
+    .filter((entry) => entry.isFile() && /\.(?:js|jsx|ts|tsx)$/i.test(entry.name))
     .map((entry) => `src/ast-engine/${entry.name}`)
     .sort();
+}
+
+function listSandboxTargets() {
+  return listAstTargets().filter((target) => target.endsWith(".js"));
 }
 
 function summarizeLegacyAst(output) {
@@ -53,6 +58,26 @@ function summarizeLegacyAst(output) {
   const potentialFlows = match("source-to-sink flows");
   if (totalSources === null || totalSinks === null || potentialFlows === null) return null;
   return { totalSources, totalSinks, potentialFlows };
+}
+
+function describeAstStatus(summary) {
+  if (
+    summary.confirmedReachable === undefined &&
+    summary.potentiallyReachable === undefined &&
+    summary.unreachable === undefined
+  ) {
+    return summary.potentialFlows > 0 ? "Potential flows found" : "No reachable flows";
+  }
+  if (summary.confirmedReachable > 0) {
+    return `${summary.confirmedReachable} confirmed reachable flow(s)`;
+  }
+  if (summary.potentiallyReachable > 0) {
+    return `${summary.potentiallyReachable} potentially reachable flow(s)`;
+  }
+  if (summary.unreachable > 0) {
+    return `${summary.unreachable} unreachable flow(s) filtered`;
+  }
+  return "No tainted source-to-sink flows";
 }
 
 function getLatestAstRun() {
@@ -78,9 +103,7 @@ function getLatestAstRun() {
     target: artifact.target || artifact.targetScript || null,
     timestamp: artifact.timestamp || new Date(latest.modifiedAt).toISOString(),
     exitCode: artifact.exitCode ?? artifact.exit_code ?? null,
-    status: summary
-      ? (summary.potentialFlows > 0 ? "Potential flows found" : "No reachable flows")
-      : "Analysis report available",
+    status: summary ? describeAstStatus(summary) : "Analysis report available",
     summary,
     sources: analysis ? analysis.sources : [],
     sinks: analysis ? analysis.sinks : []
@@ -159,7 +182,7 @@ app.get("/api/dashboard", (req, res, next) => {
 app.post("/api/ast/analyze", (req, res, next) => {
   const { target } = req.body || {};
   if (typeof target !== "string" || !target.trim()) {
-    return res.status(400).json({ error: "Select an AST JavaScript target." });
+    return res.status(400).json({ error: "Select an AST JavaScript or TypeScript target." });
   }
 
   const targetPath = path.resolve(ROOT, target);
@@ -170,7 +193,7 @@ app.post("/api/ast/analyze", (req, res, next) => {
     path.isAbsolute(relativePath) ||
     !listAstTargets().includes(path.relative(ROOT, targetPath).split(path.sep).join("/"))
   ) {
-    return res.status(400).json({ error: "Target must be a JavaScript file in src/ast-engine." });
+    return res.status(400).json({ error: "Target must be a JavaScript or TypeScript file in src/ast-engine." });
   }
 
   try {
@@ -180,7 +203,7 @@ app.post("/api/ast/analyze", (req, res, next) => {
     const report = {
       target: path.relative(ROOT, targetPath).split(path.sep).join("/"),
       timestamp,
-      status: analysis.summary.potentialFlows > 0 ? "Potential flows found" : "No reachable flows",
+      status: describeAstStatus(analysis.summary),
       analysis
     };
 
@@ -191,6 +214,49 @@ app.post("/api/ast/analyze", (req, res, next) => {
     if (error instanceof SyntaxError) {
       return res.status(422).json({ error: `AST parsing failed: ${error.message}` });
     }
+    return next(error);
+  }
+});
+
+app.post("/api/sandbox/run", async (req, res, next) => {
+  const { target } = req.body || {};
+  if (typeof target !== "string" || !target.trim()) {
+    return res.status(400).json({ error: "Select a sandbox JavaScript target." });
+  }
+
+  const targetPath = path.resolve(ROOT, target);
+  const relativeTarget = path.relative(ROOT, targetPath).split(path.sep).join("/");
+  if (
+    !listSandboxTargets().includes(relativeTarget)
+  ) {
+    return res.status(400).json({ error: "Sandbox target must be a .js file in src/ast-engine." });
+  }
+
+  try {
+    const report = await runSandboxScript(targetPath, {
+      cwd: ROOT,
+      timeoutMs: 5000,
+      relativeTarget
+    });
+    const timestamp = new Date();
+    const artifactName = `Sandbox_Run_${timestamp.getTime()}.json`;
+
+    fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
+    fs.mkdirSync(TELEMETRY_DIR, { recursive: true });
+    fs.writeFileSync(
+      path.join(ARTIFACT_DIR, artifactName),
+      JSON.stringify(report, null, 2)
+    );
+    fs.writeFileSync(
+      TELEMETRY_FILE,
+      JSON.stringify({ ...report, timestamp: timestamp.toISOString() }, null, 2)
+    );
+
+    return res.json({
+      ...report,
+      artifact: `artifacts/${artifactName}`
+    });
+  } catch (error) {
     return next(error);
   }
 });
@@ -208,6 +274,11 @@ app.post("/api/tests/run", (req, res) => {
     PLAYWRIGHT_CLI,
     "test",
     "tests/regression_test.spec.js",
+    "tests/closed_loop.spec.js",
+    "tests/xss_replay.spec.js",
+    "tests/xss_vectors.spec.js",
+    "tests/sandbox.spec.js",
+    "tests/reachability.spec.js",
     "--reporter=json"
   ], {
     cwd: ROOT,
@@ -250,7 +321,7 @@ app.post("/api/tests/run", (req, res) => {
     const stats = report && report.stats ? report.stats : {};
     const result = {
       status: spawnError || timedOut ? "error" : (exitCode === 0 ? "passed" : "failed"),
-      command: "playwright test tests/regression_test.spec.js --reporter=json",
+      command: "playwright test tests/regression_test.spec.js tests/closed_loop.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/sandbox.spec.js tests/reachability.spec.js --reporter=json",
       startedAt,
       finishedAt: new Date().toISOString(),
       exitCode: exitCode === null ? 1 : exitCode,

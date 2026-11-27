@@ -1,0 +1,19 @@
+{
+  "target": "src/ast-engine/sandbox_test_runner.js",
+  "mode": "isolated-child-process",
+  "status": "COMPLETED",
+  "exitCode": 0,
+  "timedOut": false,
+  "signal": null,
+  "startedAt": "2026-11-27T14:34:28.722Z",
+  "finishedAt": "2026-11-27T14:34:29.543Z",
+  "durationMs": 821,
+  "runtimeOutputs": {
+    "stdout": "[eBPF Sandbox] Initializing dynamic sandbox container for target: src/frontend/server.js\n[Runtime STDOUT]: ProofLock frontend running at http://localhost:3000\n[eBPF Sandbox] Process exited with code: 0\n[eBPF Sandbox] Telemetry artifact saved to: C:\\Users\\Admin\\unified-supply-chain-xss-prooflock\\artifacts\\latest_dynamic_telemetry.json",
+    "stderr": ""
+  },
+  "securityEnforcement": {
+    "networkPolicy": "Application-level isolation only; no OS/container network enforcement",
+    "processTimeoutMs": 5000
+  }
+}

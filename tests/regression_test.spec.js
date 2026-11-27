@@ -18,6 +18,13 @@ test.describe('ProofLock Benign Input Regression Suite', () => {
             expect(jsonResponse.status).toBe(expected);
             expect(jsonResponse.sanitized).not.toContain('<');
             expect(jsonResponse.sanitized).not.toContain('>');
+            const expectedSanitized = input
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+            expect(jsonResponse.sanitized).toBe(expectedSanitized);
         });
     });
 });

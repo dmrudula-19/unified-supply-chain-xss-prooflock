@@ -1,0 +1,177 @@
+{
+  "runId": "1795785601335",
+  "startedAt": "2026-11-27T13:20:01.336Z",
+  "scope": "Loopback-only testbed; harmless HTML marker; no script execution",
+  "case": "reflected DOM flow",
+  "ast": {
+    "before": {
+      "filePath": "C:\\Users\\Admin\\unified-supply-chain-xss-prooflock\\tests\\testbed\\reflected_app.js",
+      "sources": [
+        {
+          "name": "location.search",
+          "variable": "message",
+          "line": 1,
+          "column": 37
+        }
+      ],
+      "sinks": [
+        {
+          "findingId": "6883d99dd957c15e61cf",
+          "name": "innerHTML",
+          "line": 3,
+          "column": 1,
+          "reachable": true,
+          "classification": "Potentially Reachable",
+          "function": "<module>",
+          "variable": "message",
+          "sources": [
+            {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            }
+          ],
+          "traces": [
+            {
+              "source": {
+                "name": "location.search",
+                "line": 1,
+                "column": 37,
+                "variable": "message"
+              },
+              "dataFlow": [
+                "message",
+                "innerHTML@3"
+              ],
+              "entrypoint": "<module>",
+              "entrypointReason": "module-execution",
+              "calls": []
+            }
+          ],
+          "trace": {
+            "source": {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            },
+            "dataFlow": [
+              "message",
+              "innerHTML@3"
+            ],
+            "entrypoint": "<module>",
+            "entrypointReason": "module-execution",
+            "calls": []
+          },
+          "runtimeEvidence": []
+        }
+      ],
+      "findings": [
+        {
+          "findingId": "6883d99dd957c15e61cf",
+          "name": "innerHTML",
+          "line": 3,
+          "column": 1,
+          "reachable": true,
+          "classification": "Potentially Reachable",
+          "function": "<module>",
+          "variable": "message",
+          "sources": [
+            {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            }
+          ],
+          "traces": [
+            {
+              "source": {
+                "name": "location.search",
+                "line": 1,
+                "column": 37,
+                "variable": "message"
+              },
+              "dataFlow": [
+                "message",
+                "innerHTML@3"
+              ],
+              "entrypoint": "<module>",
+              "entrypointReason": "module-execution",
+              "calls": []
+            }
+          ],
+          "trace": {
+            "source": {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            },
+            "dataFlow": [
+              "message",
+              "innerHTML@3"
+            ],
+            "entrypoint": "<module>",
+            "entrypointReason": "module-execution",
+            "calls": []
+          },
+          "runtimeEvidence": []
+        }
+      ],
+      "callGraph": {
+        "entrypoints": [],
+        "functions": []
+      },
+      "summary": {
+        "totalSources": 1,
+        "totalSinks": 1,
+        "totalFlows": 1,
+        "confirmedReachable": 0,
+        "potentiallyReachable": 1,
+        "unreachable": 0,
+        "potentialFlows": 1
+      }
+    }
+  },
+  "replay": {},
+  "remediation": {},
+  "regression": {},
+  "consoleEvents": [],
+  "networkEvents": [
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:57663/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:57663/?message=%3Cstrong%3EProofLock+harmless+marker%3C%2Fstrong%3E"
+    },
+    {
+      "type": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:57663/app.js"
+    },
+    {
+      "type": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:57663/app.js"
+    }
+  ],
+  "snapshots": {},
+  "status": "failed",
+  "runtimeCorrelation": [
+    {
+      "sink": "innerHTML",
+      "line": 3,
+      "column": 18,
+      "executed": true,
+      "taintedValueObserved": true
+    }
+  ],
+  "error": "\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"\u001b[7mConfirmed\u001b[27m Reachable\"\u001b[39m\nReceived: \u001b[31m\"\u001b[7mPotentially\u001b[27m Reachable\"\u001b[39m",
+  "completedAt": "2026-11-27T13:20:01.477Z"
+}

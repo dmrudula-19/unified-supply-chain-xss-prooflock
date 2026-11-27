@@ -1,53 +1,126 @@
-// src/engine/maintainer_risk.js
+const DEFAULT_TIMEOUT_MS = 10000;
 
-/**
- * Simulates checking npm registry metadata for maintainer and publication risks.
- */
-async function checkRegistryMetadata(packageName) {
-    // In production, this queries the official npm registry API: https://registry.npmjs.org/{packageName}
-    // For our research prototype, we evaluate mock metadata attributes or query live registry data.
-    
-    try {
-        const response = await fetch(`https://registry.npmjs.org/${packageName}`);
-        if (!response.ok) {
-            return { package: packageName, status: "NOT_FOUND", risk: "UNKNOWN" };
-        }
-        
-        const data = await response.json();
-        const timeEntries = data.time || {};
-        const versions = Object.keys(data.versions || {});
-        const maintainers = data.maintainers || [];
-
-        const createdAt = new Date(timeEntries.created);
-        const modifiedAt = new Date(timeEntries.modified);
-        const ageInDays = (Date.now() - createdAt.getTime()) / (1000 * 60 * 60 * 24);
-
-        let riskLevel = "LOW";
-        let flags = [];
-
-        // Check for single maintainer risk
-        if (maintainers.length <= 1) {
-            riskLevel = "MEDIUM";
-            flags.push("Single maintainer dependency risk");
-        }
-
-        // Check for brand new package anomaly (< 30 days old)
-        if (ageInDays < 30) {
-            riskLevel = "HIGH";
-            flags.push("Newly created package (potential typosquatting vector)");
-        }
-
-        return {
-            package: packageName,
-            totalVersions: versions.length,
-            maintainerCount: maintainers.length,
-            packageAgeDays: Math.floor(ageInDays),
-            risk: riskLevel,
-            flags: flags
-        };
-    } catch (error) {
-        return { package: packageName, error: error.message };
-    }
+function releaseTimestamps(timeEntries) {
+  return Object.entries(timeEntries)
+    .filter(([version, timestamp]) =>
+      !["created", "modified", "unpublished"].includes(version) &&
+      Number.isFinite(Date.parse(timestamp))
+    )
+    .map(([, timestamp]) => Date.parse(timestamp))
+    .sort((left, right) => left - right);
 }
 
-module.exports = { checkRegistryMetadata };
+function calculateReleaseSpike(timestamps, now, options = {}) {
+  const recentWindowDays = options.recentWindowDays || 7;
+  const baselineWindowDays = options.baselineWindowDays || 23;
+  const minimumRecentReleases = options.minimumRecentReleases || 10;
+  const spikeFactor = options.spikeFactor || 3;
+  const recentStart = now - recentWindowDays * 86400000;
+  const baselineStart = now - (recentWindowDays + baselineWindowDays) * 86400000;
+  const recentCount = timestamps.filter((timestamp) => timestamp >= recentStart && timestamp <= now).length;
+  const baselineCount = timestamps.filter((timestamp) =>
+    timestamp >= baselineStart && timestamp < recentStart
+  ).length;
+  const expectedRecentCount = baselineCount * (recentWindowDays / baselineWindowDays);
+  const rapidReleaseSpike = recentCount >= minimumRecentReleases &&
+    (baselineCount === 0 || recentCount >= expectedRecentCount * spikeFactor);
+
+  return {
+    recentWindowDays,
+    recentReleaseCount: recentCount,
+    baselineWindowDays,
+    baselineReleaseCount: baselineCount,
+    rapidReleaseSpike
+  };
+}
+
+async function checkRegistryMetadata(packageName, options = {}) {
+  if (typeof packageName !== "string" || !packageName.trim()) {
+    throw new TypeError("packageName must be a non-empty package name.");
+  }
+
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  if (typeof fetchImpl !== "function") {
+    throw new Error("A Fetch API implementation is required to query npm metadata.");
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(new Error("npm registry request timed out")),
+    options.timeoutMs || DEFAULT_TIMEOUT_MS
+  );
+  if (typeof timeout.unref === "function") timeout.unref();
+
+  try {
+    const url = `https://registry.npmjs.org/${encodeURIComponent(packageName)}`;
+    const response = await fetchImpl(url, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal
+    });
+    if (response.status === 404) {
+      return { package: packageName, status: "NOT_FOUND", risk: "UNKNOWN", flags: ["Package not found in npm registry"] };
+    }
+    if (!response.ok) {
+      return {
+        package: packageName,
+        status: "REGISTRY_ERROR",
+        risk: "UNKNOWN",
+        error: `npm registry returned HTTP ${response.status}`
+      };
+    }
+
+    const data = await response.json();
+    const timeEntries = data.time || {};
+    const createdAt = Date.parse(timeEntries.created);
+    if (!Number.isFinite(createdAt)) {
+      return {
+        package: packageName,
+        status: "INVALID_METADATA",
+        risk: "UNKNOWN",
+        error: "npm metadata did not contain a valid package creation timestamp."
+      };
+    }
+    const now = options.now ?? Date.now();
+    const ageInDays = Math.max(0, (now - createdAt) / 86400000);
+    const maintainers = Array.isArray(data.maintainers) ? data.maintainers : [];
+    const timestamps = releaseTimestamps(timeEntries);
+    const releaseSpike = calculateReleaseSpike(timestamps, now, options);
+    const flags = [];
+    let risk = "LOW";
+
+    if (maintainers.length <= 1) {
+      risk = "MEDIUM";
+      flags.push("Single maintainer dependency risk");
+    }
+    if (ageInDays < (options.newPackageAgeDays || 30)) {
+      risk = "HIGH";
+      flags.push("Newly created package (age anomaly)");
+    }
+    if (releaseSpike.rapidReleaseSpike) {
+      risk = "HIGH";
+      flags.push("Rapid release spike detected");
+    }
+
+    return {
+      package: packageName,
+      status: "AUDITED",
+      totalVersions: timestamps.length,
+      maintainerCount: maintainers.length,
+      packageAgeDays: Math.floor(ageInDays),
+      ...releaseSpike,
+      risk,
+      flags
+    };
+  } catch (error) {
+    return {
+      package: packageName,
+      status: "REGISTRY_ERROR",
+      risk: "UNKNOWN",
+      error: error.message
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+module.exports = { checkRegistryMetadata, calculateReleaseSpike };

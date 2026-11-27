@@ -5,6 +5,11 @@ on:
     branches: [ "main", "master" ]
   pull_request:
     branches: [ "main", "master" ]
+  workflow_call:
+    secrets:
+      PROOFLOCK_EVIDENCE_HMAC_KEY:
+        description: Optional key for authenticating benchmark evidence.
+        required: false
 
 jobs:
   prooflock-security-pipeline:
@@ -17,27 +22,66 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '18'
+        node-version: '22'
         cache: 'npm'
 
-    - name: Install Dependencies
-      run: npm install
+    - name: Build Restricted Sandbox Image
+      run: docker build --file Dockerfile.sandbox --tag prooflock-sandbox:local .
 
-    - name: Run Dependency Integrity & Manifest Audit
+    - name: Install Dependencies Without Lifecycle Scripts
+      run: npm ci --ignore-scripts --no-audit --no-fund
+
+    - name: Restore prior benchmark evidence chain
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          artifacts/benchmark-ledger.jsonl
+          artifacts/benchmarks/
+        key: prooflock-benchmark-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: prooflock-benchmark-ledger-
+
+    - name: Run Four-Stage Supply-Chain Pipeline
+      env:
+        PROOFLOCK_SANDBOX_IMAGE: prooflock-sandbox:local
+        PROOFLOCK_EVIDENCE_HMAC_KEY: ${{ secrets.PROOFLOCK_EVIDENCE_HMAC_KEY }}
       run: |
-        mkdir -p artifacts
-        node -e "const fs = require('fs'); const { analyzeManifest } = require('./src/engine/dependency_analyzer'); fs.writeFileSync('artifacts/stage1_telemetry.json', JSON.stringify(analyzeManifest('./package.json'), null, 2));"
+        npm run supply-chain
 
-    - name: Run Playwright Benign Regression Tests
+    - name: Run Playwright Phase 1-4 Verification Tests
       run: |
         npx playwright install --with-deps
         node src/frontend/server.js &
         sleep 3
         npm test -- --reporter=json > artifacts/playwright-results.json
+        node src/stage4/proof_harness.js
 
-    - name: Generate Final Security & Telemetry Report
+    - name: Run Comparative Workflow Benchmarks
+      env:
+        PROOFLOCK_EVIDENCE_HMAC_KEY: ${{ secrets.PROOFLOCK_EVIDENCE_HMAC_KEY }}
+      run: |
+        npm run benchmark
+        npm run verify:benchmark
+
+    - name: Persist benchmark evidence chain
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          artifacts/benchmark-ledger.jsonl
+          artifacts/benchmarks/
+        key: prooflock-benchmark-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+
+    - name: Preserve Structured Final Security & Telemetry Report
       run: |
         echo '{ "pipeline": "ProofLock Security Suite", "status": "COMPLETED", "timestamp": "'$(date -u +"Y-%m-%dT%H:%M:%SZ")'" }' > artifacts/final_report.json
+
+    - name: Preserve Structured Pipeline Final Report
+      if: always()
+      run: |
+        if [ -f artifacts/stage4_telemetry.json ]; then
+          cp artifacts/stage4_telemetry.json artifacts/final_report.json
+        else
+          printf '{"pipeline":"ProofLock Security Suite","status":"INCOMPLETE","reason":"Pipeline did not produce stage4_telemetry.json"}\n' > artifacts/final_report.json
+        fi
 
     - name: Upload Telemetry Artifacts
       uses: actions/upload-artifact@v4

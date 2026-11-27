@@ -1,0 +1,19 @@
+{
+  "target": "src/ast-engine/reachability_parser.js",
+  "mode": "isolated-child-process",
+  "status": "COMPLETED",
+  "exitCode": 0,
+  "timedOut": false,
+  "signal": null,
+  "startedAt": "2026-11-27T12:46:27.375Z",
+  "finishedAt": "2026-11-27T12:46:27.625Z",
+  "durationMs": 250,
+  "runtimeOutputs": {
+    "stdout": "CALL-GRAPH REACHABILITY ANALYSIS\n----------------------------------\nEntry points: main\n\nCALL GRAPH:\nvulnerableFunction -> No function calls\nprocessData -> vulnerableFunction\nmain -> processData\nunusedVulnerableFunction -> No function calls\n\nDANGEROUS DATA-FLOW FINDINGS:\n----------------------------------\nFunction: vulnerableFunction\nDangerous Sink: innerHTML\nLine: 2\nClassification: CONFIRMED REACHABLE\n----------------------------------\nFunction: unusedVulnerableFunction\nDangerous Sink: innerHTML\nLine: 2\nClassification: UNREACHABLE FROM DETECTED ENTRY POINTS\n----------------------------------\nTotal findings: 2\nReachable functions: main, processData, vulnerableFunction",
+    "stderr": ""
+  },
+  "securityEnforcement": {
+    "networkPolicy": "Application-level isolation only; no OS/container network enforcement",
+    "processTimeoutMs": 5000
+  }
+}

@@ -1,37 +1,65 @@
 const { test, expect } = require('@playwright/test');
-const fs = require('fs');
-const path = require('path');
+const http = require('http');
 
-const TEST_PAYLOADS = [
-    { type: 'Reflected XSS', payload: "<script>alert('XSS_TEST')</script>" },
-    { type: 'DOM XSS', payload: "<img src=x onerror=alert('DOM_XSS')>" },
-    { type: 'Safe Markdown', payload: "**Bold Text** & `code`" }
-];
+async function startTestbed() {
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    if (url.pathname === "/app.js") {
+      response.writeHead(200, { "Content-Type": "application/javascript" });
+      response.end(`const message = new URLSearchParams(location.search).get("message") || "";
+const output = document.getElementById("output");
+output.innerHTML = message;`);
+      return;
+    }
+    response.writeHead(200, { "Content-Type": "text/html" });
+    response.end('<!doctype html><html><body><main id="output"></main><script src="/app.js"></script></body></html>');
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  return { server, baseUrl: `http://127.0.0.1:${server.address().port}` };
+}
 
-test.describe('ProofLock Phase 1 Verification Suite', () => {
+test.describe('ProofLock Phase 4 Dynamic Verification', () => {
+  let testbed;
 
-    TEST_PAYLOADS.forEach(({ type, payload }) => {
-        test(`Verify payload handling: ${type}`, async ({ page }) => {
-            const consoleLogs = [];
-            page.on('console', msg => consoleLogs.push(msg.text()));
+  test.beforeAll(async () => {
+    testbed = await startTestbed();
+  });
 
-            // Navigate to frontend dashboard
-            await page.goto('http://localhost:3000');
+  test.afterAll(async () => {
+    await new Promise((resolve) => testbed.server.close(resolve));
+  });
 
-            // Fill payload input and evaluate
-            await page.fill('textarea', payload);
-            await page.click('button:has-text("Evaluate Payload")');
+  test('blocks a DOM XSS payload with textContent remediation', async ({ page }) => {
+    const payload = '<img src=x onerror="window.__prooflockExecuted=true">';
+    await page.goto(`${testbed.baseUrl}/?message=${encodeURIComponent(payload)}`);
+    await page.waitForTimeout(100);
 
-            // Wait for telemetry card update
-            await page.waitForSelector('#output-content');
+    expect(await page.locator("#output img").count()).toBe(1);
+    expect(await page.evaluate(() => Boolean(window.__prooflockExecuted))).toBe(true);
 
-            // Take DOM Evidence Snapshot (Task 3)
-            const snapshotPath = path.join(__dirname, `../telemetry_artifacts/snapshot_${Date.now()}.png`);
-            await page.screenshot({ path: snapshotPath, fullPage: true });
-
-            // Validate dashboard neutralization state
-            const outputText = await page.textContent('#output-content');
-            console.log(`[${type}] Output Content:`, outputText);
-        });
+    await page.evaluate(() => {
+      window.__prooflockExecuted = false;
+      const output = document.getElementById("output");
+      output.innerHTML = "";
+      output.textContent = new URLSearchParams(location.search).get("message") || "";
     });
+    await page.waitForTimeout(100);
+
+    expect(await page.locator("#output img").count()).toBe(0);
+    expect(await page.evaluate(() => Boolean(window.__prooflockExecuted))).toBe(false);
+    await expect(page.locator("#output")).toHaveText(payload);
+  });
+
+  test('preserves benign text after remediation', async ({ page }) => {
+    const payload = "Plain text with **markdown** and & entities";
+    await page.goto(`${testbed.baseUrl}/?message=${encodeURIComponent(payload)}`);
+    await page.evaluate(() => {
+      document.getElementById("output").textContent =
+        new URLSearchParams(location.search).get("message") || "";
+    });
+    await expect(page.locator("#output")).toHaveText(payload);
+  });
 });

@@ -1,0 +1,36 @@
+{
+  "target": "src/ast-engine/branch_sample.js",
+  "timestamp": "2026-11-27T12:46:52.265Z",
+  "status": "Potential flows found",
+  "analysis": {
+    "sources": [
+      {
+        "variable": "userInput",
+        "line": 3
+      },
+      {
+        "variable": "anotherInput",
+        "line": 11
+      }
+    ],
+    "sinks": [
+      {
+        "name": "innerHTML",
+        "line": 8,
+        "reachable": true,
+        "variable": "safeData"
+      },
+      {
+        "name": "innerHTML",
+        "line": 19,
+        "reachable": true,
+        "variable": "anotherInput"
+      }
+    ],
+    "summary": {
+      "totalSources": 2,
+      "totalSinks": 2,
+      "potentialFlows": 2
+    }
+  }
+}

@@ -1,0 +1,35 @@
+services:
+  dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    pull_policy: always
+    environment:
+      DB_SERVER: db
+      DB_DATABASE: dvwa
+      DB_USER: dvwa
+      DB_PASSWORD: ${DVWA_DB_PASSWORD:?Set DVWA_DB_PASSWORD before starting DVWA}
+      DEFAULT_SECURITY_LEVEL: low
+    depends_on:
+      - db
+    networks:
+      - dvwa
+    ports:
+      - "127.0.0.1:4280:80"
+
+  db:
+    image: mariadb:10
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DVWA_DB_ROOT_PASSWORD:?Set DVWA_DB_ROOT_PASSWORD before starting DVWA}
+      MYSQL_DATABASE: dvwa
+      MYSQL_USER: dvwa
+      MYSQL_PASSWORD: ${DVWA_DB_PASSWORD:?Set DVWA_DB_PASSWORD before starting DVWA}
+    volumes:
+      - dvwa:/var/lib/mysql
+    networks:
+      - dvwa
+
+networks:
+  dvwa:
+    internal: true
+
+volumes:
+  dvwa:

@@ -67,6 +67,19 @@
           <div id="ast-result" class="result-box" aria-live="polite">Choose a source file to run the repository AST parser. Analysis reads source code; it does not execute the target.</div>
         </section>
 
+        <section id="sandbox" class="content-panel" aria-labelledby="sandbox-title">
+          <div class="panel-header">
+            <div><span class="eyebrow">Runtime isolation</span><h2 id="sandbox-title" class="section-title">Sandbox execution</h2></div>
+            <span id="sandbox-run-status" class="subtle-label">No sandbox run</span>
+          </div>
+          <form id="sandbox-form" class="action-form">
+            <label for="sandbox-target">JavaScript target</label>
+            <select id="sandbox-target" required><option value="">Loading sandbox targets…</option></select>
+            <button id="sandbox-run-btn" class="btn-primary" type="submit">Run in sandbox</button>
+          </form>
+          <div id="sandbox-result" class="result-box" aria-live="polite">Choose a JavaScript target for bounded child-process execution.</div>
+        </section>
+
         <section id="test-runs" class="content-panel" aria-labelledby="tests-title">
           <div class="panel-header">
             <div><span class="eyebrow">Verification</span><h2 id="tests-title" class="section-title">Regression tests</h2></div>

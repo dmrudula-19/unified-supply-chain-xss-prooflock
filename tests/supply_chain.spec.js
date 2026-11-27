@@ -1,0 +1,184 @@
+const { test, expect } = require("@playwright/test");
+const crypto = require("node:crypto");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { analyzeProject, isIntegrityValid } = require("../src/engine/dependency_analyzer.js");
+const { checkRegistryMetadata } = require("../src/engine/maintainer_risk.js");
+const { buildDockerArgs, findProjectLock, parseMonitorEvents } = require("../src/engine/install_sandbox.js");
+const { runSupplyChainPipeline } = require("../src/engine/supply_chain_pipeline.js");
+
+const VALID_INTEGRITY = `sha512-${crypto.createHash("sha512").update("prooflock-fixture-integrity").digest("base64")}`;
+
+function createTempDirectory() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), "prooflock-supply-chain-test-"));
+}
+
+function writeNpmFixture(directory, options = {}) {
+  const manifest = {
+    name: "prooflock-fixture",
+    version: "1.0.0",
+    dependencies: { "fixture-package": "^1.2.0" }
+  };
+  fs.writeFileSync(path.join(directory, "package.json"), JSON.stringify(manifest, null, 2));
+  fs.writeFileSync(path.join(directory, "package-lock.json"), JSON.stringify({
+    name: manifest.name,
+    version: manifest.version,
+    lockfileVersion: 3,
+    packages: {
+      "": { name: manifest.name, version: manifest.version, dependencies: manifest.dependencies },
+      "node_modules/fixture-package": {
+        version: options.version || "1.2.3",
+        resolved: "https://registry.npmjs.org/fixture-package/-/fixture-package-1.2.3.tgz",
+        integrity: options.integrity || VALID_INTEGRITY
+      }
+    }
+  }, null, 2));
+}
+
+test("audits npm and pnpm locks for manifest consistency and integrity", () => {
+  expect(isIntegrityValid(VALID_INTEGRITY)).toBe(true);
+  expect(isIntegrityValid("sha512-YQ==")).toBe(false);
+  const npmDirectory = createTempDirectory();
+  const pnpmDirectory = createTempDirectory();
+  try {
+    writeNpmFixture(npmDirectory);
+    const npmReport = analyzeProject(npmDirectory);
+    expect(npmReport.lockfiles[0].type).toBe("npm");
+    expect(npmReport.directDependencies[0].lockedVersion).toBe("1.2.3");
+    expect(npmReport.findings).toEqual([]);
+
+    fs.writeFileSync(path.join(npmDirectory, "package-lock.json"), JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        "": { dependencies: { "fixture-package": "^2.0.0" } },
+        "node_modules/fixture-package": {
+          version: "1.2.3",
+          resolved: "https://registry.npmjs.org/fixture-package/-/fixture-package-1.2.3.tgz",
+          integrity: "invalid"
+        }
+      }
+    }));
+    const invalidReport = analyzeProject(npmDirectory);
+    expect(invalidReport.findings.map((finding) => finding.code)).toContain("missing-or-invalid-integrity");
+    expect(invalidReport.findings.map((finding) => finding.code)).toContain("manifest-lock-specifier-mismatch");
+
+    fs.writeFileSync(path.join(pnpmDirectory, "package.json"), JSON.stringify({
+      name: "prooflock-fixture",
+      dependencies: { "fixture-package": "^1.2.0" }
+    }));
+    fs.writeFileSync(path.join(pnpmDirectory, "pnpm-lock.yaml"), `lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      fixture-package:
+        specifier: ^1.2.0
+        version: 1.2.3
+packages:
+  /fixture-package@1.2.3:
+    resolution:
+      integrity: ${VALID_INTEGRITY}
+`);
+    const pnpmReport = analyzeProject(pnpmDirectory);
+    expect(pnpmReport.lockfiles[0].type).toBe("pnpm");
+    expect(pnpmReport.directDependencies[0].lockedVersion).toBe("1.2.3");
+    expect(pnpmReport.findings).toEqual([]);
+  } finally {
+    fs.rmSync(npmDirectory, { recursive: true, force: true });
+    fs.rmSync(pnpmDirectory, { recursive: true, force: true });
+  }
+});
+
+test("flags npm packages with rapid release spikes", async () => {
+  const now = Date.parse("2026-11-27T00:00:00Z");
+  const time = { created: new Date(now - 365 * 86400000).toISOString() };
+  for (let index = 0; index < 24; index += 1) {
+    time[`1.0.${index}`] = new Date(now - index * 6 * 3600000).toISOString();
+  }
+  for (let index = 0; index < 3; index += 1) {
+    time[`2.0.${index}`] = new Date(now - (10 + index * 5) * 86400000).toISOString();
+  }
+  const response = {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      time,
+      versions: {},
+      maintainers: [{ name: "single-maintainer" }]
+    })
+  };
+
+  const report = await checkRegistryMetadata("fixture-package", {
+    fetchImpl: async () => response,
+    now
+  });
+  expect(report.status).toBe("AUDITED");
+  expect(report.rapidReleaseSpike).toBe(true);
+  expect(report.flags).toContain("Rapid release spike detected");
+  expect(report.flags).toContain("Single maintainer dependency risk");
+  expect(report.risk).toBe("HIGH");
+});
+
+test("selects the declared install manager and enforces isolated lifecycle arguments", () => {
+  const directory = createTempDirectory();
+  try {
+    fs.writeFileSync(path.join(directory, "package.json"), JSON.stringify({
+      packageManager: "pnpm@9.15.9"
+    }));
+    fs.writeFileSync(path.join(directory, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    fs.writeFileSync(path.join(directory, "package-lock.json"), "{}");
+    expect(findProjectLock(directory, { packageManager: "pnpm@9.15.9" }).type).toBe("pnpm");
+
+    const args = buildDockerArgs(directory, "C:\\monitor.cjs", "pnpm", "lifecycle");
+    expect(args).toContain("none");
+    expect(args).toContain("--cap-drop");
+    expect(args).toContain("ALL");
+    expect(args).toContain("no-new-privileges");
+    expect(args).toContain("--read-only");
+    expect(args).toContain("--offline");
+    expect(args).not.toContain("--privileged");
+
+    const events = parseMonitorEvents(
+      `PROOFLOCK_INSTALL_EVENT:${JSON.stringify({ type: "process-spawn-attempt", command: "node" })}\n`
+    );
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe("process-spawn-attempt");
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("writes all four structured evidence stages from an orchestrated run", async () => {
+  const projectDirectory = createTempDirectory();
+  const artifactDir = createTempDirectory();
+  try {
+    writeNpmFixture(projectDirectory);
+    const result = await runSupplyChainPipeline({
+      runId: "test-supply-chain-run",
+      projectDirectory,
+      artifactDir,
+      registryCheck: async (name) => ({
+        package: name,
+        status: "AUDITED",
+        risk: "LOW",
+        flags: []
+      }),
+      sandboxRun: async () => ({ status: "COMPLETED" })
+    });
+
+    expect(result.finalReport.status).toBe("COMPLETED");
+    for (const artifactName of [
+      "stage1_telemetry.json",
+      "stage2_telemetry.json",
+      "stage3_telemetry.json",
+      "stage4_telemetry.json",
+      "final_report.json"
+    ]) {
+      const artifact = JSON.parse(fs.readFileSync(path.join(artifactDir, artifactName), "utf8"));
+      expect(artifact.runId).toBe("test-supply-chain-run");
+    }
+  } finally {
+    fs.rmSync(projectDirectory, { recursive: true, force: true });
+    fs.rmSync(artifactDir, { recursive: true, force: true });
+  }
+});

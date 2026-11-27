@@ -1,0 +1,26 @@
+{
+  "target": "src/ast-engine/function_chain_sample.js",
+  "timestamp": "2026-11-27T12:46:57.249Z",
+  "status": "No reachable flows",
+  "analysis": {
+    "sources": [
+      {
+        "variable": "userInput",
+        "line": 2
+      }
+    ],
+    "sinks": [
+      {
+        "name": "innerHTML",
+        "line": 9,
+        "reachable": false,
+        "variable": "Direct source"
+      }
+    ],
+    "summary": {
+      "totalSources": 1,
+      "totalSinks": 1,
+      "potentialFlows": 0
+    }
+  }
+}

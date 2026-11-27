@@ -7,7 +7,10 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "playwright test tests/regression_test.spec.js"
+    "test": "playwright test tests/regression_test.spec.js tests/closed_loop.spec.js tests/sandbox.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/benchmark_metrics.spec.js tests/benchmark_integrity.spec.js tests/supply_chain.spec.js tests/reachability.spec.js",
+    "benchmark": "node src/benchmark/run_benchmarks.js",
+    "verify:benchmark": "node src/benchmark/verify_integrity.js",
+    "supply-chain": "node src/engine/supply_chain_pipeline.js"
   },
   "repository": {
     "type": "git",
@@ -26,7 +29,9 @@
     "@babel/traverse": "^8.1.0",
     "cors": "^2.8.6",
     "express": "^5.3.0",
-    "playwright": "^1.64.1"
+    "playwright": "^1.64.1",
+    "semver": "^7.8.6",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0"

@@ -1,0 +1,14 @@
+{
+  "target": "src/ast-engine/Parser_backup.js",
+  "timestamp": "2026-11-27T12:44:38.530Z",
+  "status": "No reachable flows",
+  "analysis": {
+    "sources": [],
+    "sinks": [],
+    "summary": {
+      "totalSources": 0,
+      "totalSinks": 0,
+      "potentialFlows": 0
+    }
+  }
+}

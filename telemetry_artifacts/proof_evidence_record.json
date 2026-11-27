@@ -1,9 +1,15 @@
 {
-  "timestamp": "2026-11-17T04:58:43.652Z",
-  "stage": "Stage 4 - Dynamic Verification & Sandbox",
-  "test_vector": "<img src=x onerror=alert(2)>",
-  "exploit_blocked": true,
-  "benign_regression_passed": true,
-  "latency_ms": 0.48,
+  "timestamp": "2026-11-27T12:32:07.751Z",
+  "completedAt": "2026-11-27T12:32:08.392Z",
+  "stage": "Phase 4 - Dynamic XSS Verification",
+  "testVector": "<img src=x onerror=\"window.__prooflockExecuted=true\">",
+  "exploitReplay": {
+    "baselineMarkupRendered": true,
+    "baselineExecuted": true,
+    "fixedMarkupRendered": false,
+    "fixedExecuted": false,
+    "fixedOutput": "<img src=x onerror=\"window.__prooflockExecuted=true\">"
+  },
+  "benignRegressionPassed": true,
   "status": "VERIFIED_FIX"
 }

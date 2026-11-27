@@ -1,0 +1,14 @@
+{
+  "target": "src/ast-engine/risky_test.js",
+  "timestamp": "2026-11-27T08:52:00.133Z",
+  "status": "No reachable flows",
+  "analysis": {
+    "sources": [],
+    "sinks": [],
+    "summary": {
+      "totalSources": 0,
+      "totalSinks": 0,
+      "potentialFlows": 0
+    }
+  }
+}

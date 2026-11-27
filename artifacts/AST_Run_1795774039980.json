@@ -1,0 +1,32 @@
+{
+  "target": "src/ast-engine/vulnerable_test.js",
+  "timestamp": "2026-11-27T10:07:19.980Z",
+  "status": "Potential flows found",
+  "analysis": {
+    "sources": [
+      {
+        "variable": "untrustedInput",
+        "line": 2
+      }
+    ],
+    "sinks": [
+      {
+        "name": "eval()",
+        "line": 3,
+        "reachable": true,
+        "variable": "untrustedInput"
+      },
+      {
+        "name": "innerHTML",
+        "line": 4,
+        "reachable": true,
+        "variable": "untrustedInput"
+      }
+    ],
+    "summary": {
+      "totalSources": 1,
+      "totalSinks": 2,
+      "potentialFlows": 2
+    }
+  }
+}

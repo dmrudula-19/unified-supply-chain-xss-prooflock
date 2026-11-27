@@ -20,3 +20,11 @@ export function runAstAnalysis(target) {
 export function runRegressionSuite() {
   return requestJson("/api/tests/run", { method: "POST" });
 }
+
+export function runSandboxTarget(target) {
+  return requestJson("/api/sandbox/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target })
+  });
+}

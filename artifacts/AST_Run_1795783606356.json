@@ -1,0 +1,26 @@
+{
+  "target": "src/ast-engine/advanced_taint_parser_backup.js",
+  "timestamp": "2026-11-27T12:46:46.356Z",
+  "status": "Potential flows found",
+  "analysis": {
+    "sources": [
+      {
+        "variable": "reassignedValue",
+        "line": 179
+      }
+    ],
+    "sinks": [
+      {
+        "name": "innerHTML",
+        "line": 183,
+        "reachable": true,
+        "variable": "reassignedValue"
+      }
+    ],
+    "summary": {
+      "totalSources": 1,
+      "totalSinks": 1,
+      "potentialFlows": 1
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "target": "src/ast-engine/Parser.js",
+  "mode": "isolated-child-process",
+  "status": "RUNTIME_ERROR",
+  "exitCode": 1,
+  "timedOut": false,
+  "signal": null,
+  "startedAt": "2026-11-27T13:09:03.959Z",
+  "finishedAt": "2026-11-27T13:09:04.239Z",
+  "durationMs": 280,
+  "runtimeOutputs": {
+    "stdout": "Usage: node ast-engine/parser.js <file>",
+    "stderr": ""
+  },
+  "securityEnforcement": {
+    "networkPolicy": "Application-level isolation only; no OS/container network enforcement",
+    "processTimeoutMs": 5000
+  }
+}
