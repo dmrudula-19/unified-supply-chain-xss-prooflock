@@ -1,0 +1,7 @@
+{
+  "targetScript": "src/ast-engine/vulnerable_test.js",
+  "exitCode": 0,
+  "output": "\nPROOFLOCK DATA-FLOW ANALYSIS\n============================\n\nUNTRUSTED SOURCES:\nSource variable: untrustedInput | Line: 2\n\nDANGEROUS SINKS:\nSink: eval() | Line: 3\nData Flow: SOURCE TO SINK DETECTED | Variable: untrustedInput\nSink: innerHTML | Line: 4\nData Flow: SOURCE TO SINK DETECTED | Variable: untrustedInput\n\nANALYSIS SUMMARY\n----------------------------\nTotal sources: 1\nTotal sinks: 2\nPotential source-to-sink flows: 2\n",
+  "errors": "",
+  "timestamp": "2026-11-17 13:41:38"
+}

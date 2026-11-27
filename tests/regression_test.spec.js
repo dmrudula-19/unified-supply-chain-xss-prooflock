@@ -7,18 +7,17 @@ test.describe('ProofLock Benign Input Regression Suite', () => {
     const { regression_cases } = JSON.parse(rawData);
 
     regression_cases.forEach(({ id, category, input, expected }) => {
-        test(`[${id}] Should pass safe input: ${category}`, async ({ page }) => {
-            // Send direct request to backend vulnerable-sink API to check status
-            const response = await page.request.post('http://localhost:3000/api/vulnerable-sink', {
+        test(`[${id}] Should pass safe input: ${category}`, async ({ request }) => {
+            const baseUrl = process.env.PROOFLOCK_BASE_URL || 'http://127.0.0.1:3000';
+            const response = await request.post(`${baseUrl}/api/vulnerable-sink`, {
                 data: { payload: input, sourceContext: 'REGRESSION_TEST' }
             });
 
+            expect(response.ok()).toBeTruthy();
             const jsonResponse = await response.json();
-            
-            console.log(`[${id}] Input: "${input}" -> Status: ${jsonResponse.status}`);
-            
-            // Assert that benign input is NOT blocked (should render safely)
             expect(jsonResponse.status).toBe(expected);
+            expect(jsonResponse.sanitized).not.toContain('<');
+            expect(jsonResponse.sanitized).not.toContain('>');
         });
     });
 });

@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-11-08T08:23:27.210Z",
+  "timestamp": "2026-11-17T04:58:43.652Z",
   "stage": "Stage 4 - Dynamic Verification & Sandbox",
-  "test_vector": "<script>alert('XSS_ATTACK_VECTOR')</script>",
+  "test_vector": "<img src=x onerror=alert(2)>",
   "exploit_blocked": true,
   "benign_regression_passed": true,
-  "latency_ms": 0.23,
+  "latency_ms": 0.48,
   "status": "VERIFIED_FIX"
 }

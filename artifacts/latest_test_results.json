@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "command": "playwright test tests/regression_test.spec.js --reporter=json",
+  "startedAt": "2026-11-27T08:37:39.033Z",
+  "finishedAt": "2026-11-27T08:37:41.453Z",
+  "exitCode": 0,
+  "passed": 4,
+  "failed": 0,
+  "flaky": 0,
+  "skipped": 0,
+  "durationMs": 1377.6039999999998,
+  "error": null,
+  "stderr": ""
+}

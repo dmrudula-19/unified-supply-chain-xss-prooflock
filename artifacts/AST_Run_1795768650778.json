@@ -1,0 +1,54 @@
+{
+  "target": "src/ast-engine/advanced_taint_sample.js",
+  "timestamp": "2026-11-27T08:37:30.778Z",
+  "status": "Potential flows found",
+  "analysis": {
+    "sources": [
+      {
+        "variable": "userInput",
+        "line": 1
+      },
+      {
+        "variable": "reassignedValue",
+        "line": 24
+      }
+    ],
+    "sinks": [
+      {
+        "name": "innerHTML",
+        "line": 9,
+        "reachable": true,
+        "variable": "secondValue"
+      },
+      {
+        "name": "outerHTML",
+        "line": 13,
+        "reachable": true,
+        "variable": "anotherValue"
+      },
+      {
+        "name": "eval()",
+        "line": 17,
+        "reachable": true,
+        "variable": "scriptInput"
+      },
+      {
+        "name": "innerHTML",
+        "line": 26,
+        "reachable": true,
+        "variable": "reassignedValue"
+      },
+      {
+        "name": "innerHTML",
+        "line": 28,
+        "reachable": true,
+        "variable": "reassignedValue"
+      }
+    ],
+    "summary": {
+      "totalSources": 2,
+      "totalSinks": 5,
+      "potentialFlows": 5
+    }
+  }
+}

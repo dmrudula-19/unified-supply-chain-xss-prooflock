@@ -1,0 +1,7 @@
+{
+  "targetScript": "src/ast-engine/clean_test.js",
+  "exitCode": 0,
+  "output": "\nPROOFLOCK DATA-FLOW ANALYSIS\n============================\n\nUNTRUSTED SOURCES:\nNo sources found.\n\nDANGEROUS SINKS:\nNo sinks found.\n\nANALYSIS SUMMARY\n----------------------------\nTotal sources: 0\nTotal sinks: 0\nPotential source-to-sink flows: 0\n",
+  "errors": "",
+  "timestamp": "2026-11-17 15:40:31"
+}

@@ -26,14 +26,14 @@ jobs:
     - name: Run Dependency Integrity & Manifest Audit
       run: |
         mkdir -p artifacts
-        node -e "const { analyzeManifest } = require('./src/engine/dependency_analyzer'); fs.writeFileSync('artifacts/stage1_telemetry.json', JSON.stringify(analyzeManifest('./package.json'), null, 2));"
+        node -e "const fs = require('fs'); const { analyzeManifest } = require('./src/engine/dependency_analyzer'); fs.writeFileSync('artifacts/stage1_telemetry.json', JSON.stringify(analyzeManifest('./package.json'), null, 2));"
 
     - name: Run Playwright Benign Regression Tests
       run: |
         npx playwright install --with-deps
         node src/frontend/server.js &
         sleep 3
-        npx playwright test tests/regression_test.spec.js || true
+        npm test -- --reporter=json > artifacts/playwright-results.json
 
     - name: Generate Final Security & Telemetry Report
       run: |
@@ -41,6 +41,11 @@ jobs:
 
     - name: Upload Telemetry Artifacts
       uses: actions/upload-artifact@v4
+      if: always()
       with:
         name: prooflock-audit-artifacts
-        path: artifacts/
+        if-no-files-found: warn
+        path: |
+          artifacts/
+          telemetry_artifacts/
+          test-results/

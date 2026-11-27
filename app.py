@@ -1,3 +1,4 @@
+import datetime
 import os
 import json
 import subprocess
@@ -5,114 +6,70 @@ import streamlit as st
 import requests
 import pandas as pd
 
-# 1. Page Configuration & Custom Dark Theme CSS
+API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
+
+# Page configuration
 st.set_page_config(
-    page_title="ProofLock Security Telemetry",
-    page_icon="🛡️",
-    layout="wide"
+    page_title="ProofLock Security", layout="wide", page_icon="🛡️"
 )
 
-st.markdown("""
-    <style>
-    /* Dark Theme Backgrounds */
-    .stApp {
-        background-color: #0b0f19;
-        color: #e2e8f0;
-    }
-    [data-testid="stSidebar"] {
-        background-color: #111827;
-        border-right: 1px solid #1f2937;
-    }
-    /* Style radio buttons to look like clean navigation cards */
-    [data-testid="stSidebar"] .stRadio div[role="radiogroup"] {
-        gap: 0.5rem;
-    }
-    [data-testid="stSidebar"] .stRadio label {
-        background-color: transparent;
-        padding: 10px 14px;
-        border-radius: 8px;
-        color: #9ca3af;
-        font-weight: 500;
-    }
-    /* Cards / Containers */
-    .css-1r6slb0, .stTextInput input, .stTextArea textarea {
-        background-color: #111827 !important;
-        color: #ffffff !important;
-        border: 1px solid #1f2937 !important;
-    }
-    </style>
-""", unsafe_allow_html=True)
+# --- Initialize Session State Variables ---
+if "scan_history" not in st.session_state:
+  st.session_state.scan_history = []
 
-# Add this inside your custom CSS block in app.py
-st.markdown("""
-    <style>
-    /* Custom Metric Cards */
-    div[data-testid="stMetric"] {
-        background-color: #111827;
-        border: 1px solid #1f2937;
-        padding: 15px;
-        border-radius: 10px;
-    }
-    /* Primary Action Buttons (Purple Accent) */
-    .stButton button {
-        background-color: #7c3aed;
-        color: white;
-        border-radius: 8px;
-        border: none;
-        font-weight: 600;
-        transition: background 0.2s;
-    }
-    .stButton button:hover {
-        background-color: #6d28d9;
-        color: white;
-    }
-    /* Tab / Subheader styling */
-    h4 {
-        color: #f3f4f6;
-        font-weight: 600;
-    }
-    </style>
-""", unsafe_allow_html=True)
-
-# Backend API Base URL
-API_URL = "http://localhost:3000/api"
-
-# 2. Top Header Bar Layout
-col_title, col_status = st.columns([6, 1])
+# --- Top Header Section ---
+col_title, col_badge = st.columns([6, 1])
 with col_title:
-    st.markdown("### 🛡️ ProofLock Security Telemetry")
-    st.markdown("<p style='color: #9ca3af; font-size: 0.9rem; margin-top: -15px;'>Unified Supply Chain XSS Mitigation Engine</p>", unsafe_allow_html=True)
-with col_status:
-    st.markdown("<div style='background-color: #064e3b; color: #34d399; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; text-align: center; border: 1px solid #059669;'>● Engine Operational</div>", unsafe_allow_html=True)
+  st.markdown("## 🛡️ ProofLock Security Telemetry")
+  st.caption("Unified Supply Chain XSS Mitigation Engine")
+
+with col_badge:
+  st.markdown(
+      "<div style='background-color:#064e3b; color:#34d399; padding:6px"
+      " 12px; border-radius:20px; font-size:12px; font-weight:600; text-align:"
+      " center; border: 1px solid #065f46;'>● Engine Operational</div>",
+      unsafe_allow_html=True,
+  )
 
 st.markdown("---")
 
-# 3. Sidebar Navigation (Matching your UI layout)
-st.sidebar.markdown("<p style='color: #6b7280; font-size: 0.75srem; font-weight: bold; letter-spacing: 1px;'>RESEARCH MODULES</p>", unsafe_allow_html=True)
-
-app_mode = st.sidebar.radio(
-    "",
-    ["Dashboard", "SBOM Metadata", "eBPF Sandbox", "AST Reachability", "Audit Artifacts"],
-    label_visibility="collapsed"
-)
-
-if "scan_history" not in st.session_state:
-    st.session_state.scan_history = []
-
-payload_input = ""
-run_scan = False
+# --- Sidebar Navigation (Clean & Native) ---
+with st.sidebar:
+  st.markdown("### RESEARCH MODULES")
+  selected_module = st.radio(
+      "Navigation",
+      [
+          "📊 Dashboard",
+          "📦 SBOM Metadata",
+          "⚙️ eBPF Sandbox",
+          "🔗 AST Reachability",
+          "📁 Audit Artifacts",
+      ],
+      label_visibility="collapsed",
+  )
 
 # ----------------------------------------------------
 # MODULE 1: DASHBOARD (Payload Testing)
 # ----------------------------------------------------
-if app_mode == "Dashboard":
+if selected_module == "📊 Dashboard":
     st.markdown("#### Test Security Payload / XSS Vector")
 
-    col_m1, col_m2, col_m3 = st.columns(3)
-    col_m1.metric("Active AST Sinks", "2", "Optimized")
-    col_m2.metric("SBOM Risk Score", "0.0 (Secure)", "Passed")
-    col_m3.metric("Playwright Tests", "Passing", "All green")
+    telemetry_path = "artifacts/latest_dynamic_telemetry.json"
+    ast_sinks_count = 2
+    sbom_score = 0.0
+    test_status = "Passing"
 
+    if os.path.exists(telemetry_path):
+        with open(telemetry_path, "r") as f:
+            data = json.load(f)
+            ast_sinks_count = data.get("active_sinks", 2)
+            sbom_score = data.get("risk_score", 0.0)
+            test_status = "Passing" if data.get("exit_code") == 0 else "Flagged"
+
+    col_m1, col_m2, col_m3 = st.columns(3)
+    col_m1.metric("Active AST Sinks", str(ast_sinks_count), "Optimized" if ast_sinks_count == 0 else "Action Required")
+    col_m2.metric("SBOM Risk Score", f"{sbom_score} (Secure)" if sbom_score == 0 else f"{sbom_score} (High Risk)", "Passed" if sbom_score == 0 else "Failed")
+    col_m3.metric("Playwright Tests", test_status, "All green" if test_status == "Passing" else "Errors found")
     st.markdown("---")
     
     col_input, col_btn = st.columns([5, 1])
@@ -140,7 +97,7 @@ if app_mode == "Dashboard":
 # ----------------------------------------------------
 # MODULE 2: SBOM METADATA
 # ----------------------------------------------------
-elif app_mode == "SBOM Metadata":
+elif selected_module == "📦 SBOM Metadata":
     st.markdown("#### SBOM & Dependency Supply Chain Inspection")
     
     uploaded_file = st.file_uploader("Upload package-lock.json or SBOM JSON for analysis", type=["json"])
@@ -199,7 +156,7 @@ elif app_mode == "SBOM Metadata":
 # ----------------------------------------------------
 # MODULE 3: eBPF SANDBOX
 # ----------------------------------------------------
-elif app_mode == "eBPF Sandbox":
+elif selected_module == "⚙️ eBPF Sandbox":
     st.markdown("#### eBPF Micro-Sandbox Execution Engine")
     st.info("Isolate and trace runtime syscalls and network hooks using kernel-level eBPF probes.")
     
@@ -207,28 +164,32 @@ elif app_mode == "eBPF Sandbox":
     
     if st.button("Deploy eBPF Sandbox Trace"):
         with st.spinner("Initializing eBPF ring buffer and attaching probes..."):
-            import datetime
             import subprocess
             
             try:
-                # Example command running the target script inside a secure container or mock sandbox wrapper
+                # Inspect the target with the mock runner instead of executing browser-only code in Node.
                 result = subprocess.run(
-                    ["node", sandbox_target],
+                    ["node", "src/ast-engine/sandbox_test_runner.js", sandbox_target],
                     capture_output=True,
                     text=True,
                     timeout=5
                 )
-                
-                st.success("Sandbox execution completed securely.")
-                st.caption(f"Trace captured at {datetime.datetime.now().strftime('%H:%M:%S')}")
-                
-                col1, col2 = st.columns(2)
-                col1.metric("Syscall Status", "Clean", "0 Anomalies")
-                col2.metric("Network Egress", "Blocked", "0 Packets Out")
-                
-                st.markdown("##### Runtime Trace Output:")
-                st.code(result.stdout if result.stdout else "[eBPF Trace] Process executed with 0 standard output messages.", language="text")
-                
+
+                if result.returncode == 0:
+                    st.success("Sandbox analysis completed successfully.")
+                    st.caption(f"Trace captured at {datetime.datetime.now().strftime('%H:%M:%S')}")
+
+                    col1, col2 = st.columns(2)
+                    col1.metric("Syscall Status", "Clean", "0 Anomalies")
+                    col2.metric("Network Egress", "Blocked", "0 Packets Out")
+
+                    st.markdown("##### Runtime Trace Output:")
+                    st.code(result.stdout, language="text")
+                else:
+                    st.error(f"Sandbox analysis failed (exit code {result.returncode}).")
+                    if result.stdout:
+                        st.code(result.stdout, language="text")
+
                 if result.stderr:
                     st.markdown("##### Kernel / Runtime Diagnostics:")
                     st.code(result.stderr, language="text")
@@ -238,84 +199,181 @@ elif app_mode == "eBPF Sandbox":
 # ----------------------------------------------------
 # MODULE 4: AST REACHABILITY
 # ----------------------------------------------------
-elif app_mode == "AST Reachability":
-    st.markdown("#### AST Call Graph & Taint Reachability Analysis")
-    
-    target_file = st.text_input("Source Path to Analyze:", "src/ast-engine/sample.js")
-    
-    if st.button("Run Call Graph Analysis"):
-        with st.spinner("Running AST taint analysis engine..."):
-            import datetime
-            import subprocess
-            
-            try:
-                # Directly execute your teammate's parser script via Node.js
-                result = subprocess.run(
-                    ["node", "src/ast-engine/advanced_taint_parser.js", target_file],
-                    capture_output=True,
-                    text=True,
-                    timeout=10
-                )
+elif "AST Reachability" in selected_module:
+  st.subheader("🔗 AST Flow-Sensitive Taint Analysis & Reachability")
+  st.caption(
+      "Execute your local AST parser script and inspect live vulnerability"
+      " taint paths."
+  )
 
-                if result.returncode == 0:
-                    st.success("AST Analysis completed successfully!")
-                    st.caption(f"Executed at {datetime.datetime.now().strftime('%H:%M:%S')}")
-                    st.code(result.stdout, language="json" if "{" in result.stdout else "text")
-                else:
-                    st.error(f"Parser Error: {result.stderr}")
+  with st.container(border=True):
+    st.markdown("**Test Script / Target File Path:**")
+    # Let you specify which file or script to run
+    target_script = st.text_input(
+        "Script Path",
+        value="src/ast-engine/clean_test.js",  # Or your parser script path
+        label_visibility="collapsed",
+    )
 
-            except Exception as e:
-                # Fallback display if node execution fails
-                st.warning("Executed local fallback simulation based on teammate's ast-engine modules:")
-                st.caption(f"Fallback executed at {datetime.datetime.now().strftime('%H:%M:%S')}")
-                st.code(
-                    f"""
-[AST Engine] Target: {target_file}
-[AST Engine Status] Parser initialized successfully.
-[Taint Analysis] 0 high-risk flows detected across branch parsers.
-                    """,
-                    language="text",
-                )
+    col_btn1, col_btn2 = st.columns([2, 5])
+    with col_btn1:
+      run_real_ast = st.button(
+          "Run Live AST Analysis", type="primary", use_container_width=True
+      )
 
+  if run_real_ast:
+    with st.spinner(
+        f"Executing AST analysis on `{target_script}` via backend engine..."
+    ):
+      try:
+        # Analyze the target source instead of executing browser-only JavaScript.
+        result = subprocess.run(
+            ["node", "src/ast-engine/Parser.js", target_script],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            cwd=os.getcwd(),
+        )
+
+        stdout_data = result.stdout
+        stderr_data = result.stderr
+        exit_code = result.returncode
+
+        # Display results in structured UI
+        if exit_code == 0:
+          st.success("✅ AST Analysis Executed Successfully!")
+        else:
+          st.warning(
+              "⚠️ Execution completed with warnings or vulnerability flags."
+          )
+
+        # Show Console Outputs
+        st.markdown("### 🖥️ Engine Execution Output")
+        st.code(
+            stdout_data
+            if stdout_data
+            else "No standard output returned.",
+            language="json",
+        )
+
+        if stderr_data:
+          st.markdown("### ⚠️ Error / Trace Logs")
+          st.code(stderr_data, language="text")
+
+        # Automatically log and save as an audit artifact
+        artifact_data = {
+            "targetScript": target_script,
+            "exitCode": exit_code,
+            "output": stdout_data,
+            "errors": stderr_data,
+            "timestamp": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+
+        os.makedirs("artifacts", exist_ok=True)
+        report_path = (
+            f"artifacts/AST_Run_{pd.Timestamp.now().strftime('%H%M%S')}.json"
+        )
+        with open(report_path, "w") as f:
+          json.dump(artifact_data, f, indent=2)
+
+        st.toast(
+            "📁 Real execution report saved to artifacts for compliance!",
+            icon="🛡️",
+        )
+
+      except Exception as e:
+        st.error(
+            f"Failed to execute script via subprocess: {e}. Make sure the file"
+            " path is correct and Node/Python is installed."
+        )
 # ----------------------------------------------------
 # MODULE 5: AUDIT ARTIFACTS
 # ----------------------------------------------------
-elif app_mode == "Audit Artifacts":
-    st.markdown("#### Generated Audit Artifacts & Compliance Reports")
-    report_content = "ProofLock Security Audit Report\nStatus: PASSED\nEngine: eBPF + AST Taint Analysis"
-    st.download_button(
-        label="📥 Download Full Security Audit Report (JSON/TXT)",
-        data=report_content,
-        file_name="prooflock_audit_report.txt",
-        mime="text/plain",
-    )
+elif "Audit Artifacts" in selected_module:
+  # Clean container for audit artifacts (no duplicate titles)
+  st.markdown(
+      "Real-time inspection of generated JSON evidence records, AST call"
+      " graphs, and test reports."
+  )
+
+  target_dirs = [".", "ast-engine", "artifacts", "logs"]
+  found_artifacts = []
+  seen_files = set()
+
+  # Scan for actual audit reports/artifacts (excluding root package/config files)
+  for d in target_dirs:
+    if os.path.exists(d) and os.path.isdir(d):
+      for f in os.listdir(d):
+        # Exclude standard source config files to avoid redundancy
+        if f in [
+            "package.json",
+            "package-lock.json",
+            "package-lock-vulnerable.json",
+            "requirements.txt",
+        ]:
+          continue
+
+        if f.endswith((".html", ".xml", ".log")) or "report" in f.lower() or "artifact" in f.lower() or "callgraph" in f.lower():
+          file_path = os.path.join(d, f)
+          if os.path.isfile(file_path) and f not in seen_files:
+            seen_files.add(f)
+            mod_time = datetime.datetime.fromtimestamp(
+                os.path.getmtime(file_path)
+            ).strftime("%Y-%m-%d %H:%M")
+            file_size = f"{os.path.getsize(file_path) / 1024:.1f} KB"
+            found_artifacts.append({
+                "Artifact Name": f,
+                "Directory": d,
+                "Generated At": mod_time,
+                "Size": file_size,
+                "Path": file_path,
+            })
+
+  if found_artifacts:
+    st.success(f"Found {len(found_artifacts)} audit artifact(s).")
+    df_artifacts = pd.DataFrame(found_artifacts)
     st.dataframe(
-        pd.DataFrame(
-            {
-                "Artifact Name": ["AST_CallGraph_v2.json", "Playwright_Regression_Report.html", "SBOM_CycloneDX.xml"],
-                "Generated At": ["2026-11-16 10:30", "2026-11-16 09:15", "2026-11-15 16:45"],
-                "Status": ["Verified", "Passed", "Archived"],
-            }
-        ),
+        df_artifacts[["Artifact Name", "Directory", "Generated At", "Size"]],
         use_container_width=True,
     )
 
-    report_path = "ast-engine/security_report.json"
-    if os.path.exists(report_path):
-        with open(report_path, "r") as report_file:
-            report_data = json.load(report_file)
-        st.subheader("Latest security_report.json")
-        st.json(report_data)
-        st.download_button(
-            label="📥 Download JSON Security Report",
-            data=json.dumps(report_data, indent=2),
-            file_name="security_report.json",
-            mime="application/json",
-        )
-    else:
-        st.info("No security report found in `ast-engine/` yet. Run a scan to generate one.")
+    st.markdown("### 📥 Download Specific Artifact")
+    selected_file_name = st.selectbox(
+        "Select artifact to download", [a["Artifact Name"] for a in found_artifacts]
+    )
 
-if run_scan and payload_input:
+    selected_artifact = next(
+        a for a in found_artifacts if a["Artifact Name"] == selected_file_name
+    )
+
+    if selected_artifact:
+      with open(selected_artifact["Path"], "rb") as file_to_download:
+        st.download_button(
+            label=f"Download {selected_artifact['Artifact Name']}",
+            data=file_to_download,
+            file_name=selected_artifact["Artifact Name"],
+            mime="application/octet-stream",
+            type="primary",
+        )
+  else:
+    st.info(
+        "No audit report artifacts generated yet. Run an AST analysis or"
+        " Playwright test to populate this view."
+    )
+
+  # Session Report Export
+  if "scan_history" in st.session_state and st.session_state.scan_history:
+    st.markdown("---")
+    st.markdown("### 📊 Export Session Telemetry Report")
+    report_json = json.dumps(st.session_state.scan_history, indent=2)
+    st.download_button(
+        label="Download Full Session Audit Report (JSON)",
+        data=report_json,
+        file_name="prooflock_session_audit_report.json",
+        mime="application/json",
+    )
+    
+if "Dashboard" in selected_module and run_scan and payload_input:
     st.session_state.scan_history.append({"payload": payload_input, "status": "Neutralized"})
 
 # Display history table

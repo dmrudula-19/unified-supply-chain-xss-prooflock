@@ -3,25 +3,6 @@ const fs = require("fs");
 const parser = require("@babel/parser");
 const traverse = require("@babel/traverse").default;
 
-const filePath = process.argv[2];
-
-if (!filePath) {
-    console.log("Usage: node ast-engine/parser.js <file>");
-    process.exit(1);
-}
-
-const code = fs.readFileSync(filePath, "utf8");
-
-const ast = parser.parse(code, {
-    sourceType: "unambiguous",
-    plugins: ["jsx", "typescript"]
-});
-
-const sources = [];
-const sinks = [];
-const taintedVariables = new Set();
-
-// Check whether an expression contains an untrusted source
 function containsSource(node) {
     if (!node || typeof node !== "object") return false;
 
@@ -29,8 +10,8 @@ function containsSource(node) {
         const object = node.object;
         const property = node.property;
 
-        if (object.type === "Identifier" &&
-            property.type === "Identifier") {
+        if (object && object.type === "Identifier" &&
+            property && property.type === "Identifier") {
 
             const patterns = {
                 location: ["search", "hash"],
@@ -58,7 +39,6 @@ function containsSource(node) {
     });
 }
 
-// Collect variable names used in an expression
 function getIdentifiers(node, result = []) {
     if (!node || typeof node !== "object") return result;
 
@@ -82,30 +62,17 @@ function getIdentifiers(node, result = []) {
     return result;
 }
 
-// Step 1: Detect source variables
-traverse(ast, {
-    VariableDeclarator(path) {
-        const node = path.node;
+function analyzeFile(filePath) {
+    const code = fs.readFileSync(filePath, "utf8");
 
-        if (
-            node.id.type === "Identifier" &&
-            containsSource(node.init)
-        ) {
-            taintedVariables.add(node.id.name);
+    const ast = parser.parse(code, {
+        sourceType: "unambiguous",
+        plugins: ["jsx", "typescript"]
+    });
 
-            sources.push({
-                variable: node.id.name,
-                line: node.loc.start.line
-            });
-        }
-    }
-});
-
-// Step 2: Track simple variable-to-variable data flow
-let changed = true;
-
-while (changed) {
-    changed = false;
+    const sources = [];
+    const sinks = [];
+    const taintedVariables = new Set();
 
     traverse(ast, {
         VariableDeclarator(path) {
@@ -113,135 +80,159 @@ while (changed) {
 
             if (
                 node.id.type === "Identifier" &&
-                !taintedVariables.has(node.id.name) &&
-                getIdentifiers(node.init).some(name =>
-                    taintedVariables.has(name)
-                )
+                containsSource(node.init)
             ) {
                 taintedVariables.add(node.id.name);
-                changed = true;
-            }
-        },
 
+                sources.push({
+                    variable: node.id.name,
+                    line: node.loc.start.line
+                });
+            }
+        }
+    });
+
+    let changed = true;
+
+    while (changed) {
+        changed = false;
+
+        traverse(ast, {
+            VariableDeclarator(path) {
+                const node = path.node;
+
+                if (
+                    node.id.type === "Identifier" &&
+                    !taintedVariables.has(node.id.name) &&
+                    getIdentifiers(node.init).some(name => taintedVariables.has(name))
+                ) {
+                    taintedVariables.add(node.id.name);
+                    changed = true;
+                }
+            },
+
+            AssignmentExpression(path) {
+                const node = path.node;
+
+                if (
+                    node.left.type === "Identifier" &&
+                    !taintedVariables.has(node.left.name) &&
+                    getIdentifiers(node.right).some(name => taintedVariables.has(name))
+                ) {
+                    taintedVariables.add(node.left.name);
+                    changed = true;
+                }
+            }
+        });
+    }
+
+    traverse(ast, {
         AssignmentExpression(path) {
             const node = path.node;
 
             if (
-                node.left.type === "Identifier" &&
-                !taintedVariables.has(node.left.name) &&
-                getIdentifiers(node.right).some(name =>
-                    taintedVariables.has(name)
-                )
+                node.left.type === "MemberExpression" &&
+                node.left.property.type === "Identifier" &&
+                ["innerHTML", "outerHTML"].includes(node.left.property.name)
             ) {
-                taintedVariables.add(node.left.name);
-                changed = true;
+                const identifiers = getIdentifiers(node.right);
+                const matched = identifiers.find(name => taintedVariables.has(name));
+                const directSource = containsSource(node.right);
+
+                sinks.push({
+                    name: node.left.property.name,
+                    line: node.loc.start.line,
+                    reachable: directSource || Boolean(matched),
+                    variable: matched || "Direct source"
+                });
+            }
+        },
+
+        CallExpression(path) {
+            const node = path.node;
+
+            if (
+                node.callee.type === "Identifier" &&
+                node.callee.name === "eval"
+            ) {
+                const identifiers = node.arguments.flatMap(arg => getIdentifiers(arg));
+                const matched = identifiers.find(name => taintedVariables.has(name));
+                const directSource = containsSource(node.arguments);
+
+                sinks.push({
+                    name: "eval()",
+                    line: node.loc.start.line,
+                    reachable: directSource || Boolean(matched),
+                    variable: matched || "Direct source"
+                });
             }
         }
     });
-}
 
-// Step 3: Detect dangerous sinks and source-to-sink flows
-traverse(ast, {
-    AssignmentExpression(path) {
-        const node = path.node;
-
-        if (
-            node.left.type === "MemberExpression" &&
-            node.left.property.type === "Identifier" &&
-            ["innerHTML", "outerHTML"].includes(
-                node.left.property.name
-            )
-        ) {
-            const identifiers = getIdentifiers(node.right);
-
-            const matched = identifiers.find(name =>
-                taintedVariables.has(name)
-            );
-
-            const directSource = containsSource(node.right);
-
-            sinks.push({
-                name: node.left.property.name,
-                line: node.loc.start.line,
-                reachable: directSource || Boolean(matched),
-                variable: matched || "Direct source"
-            });
+    return {
+        sources,
+        sinks,
+        summary: {
+            totalSources: sources.length,
+            totalSinks: sinks.length,
+            potentialFlows: sinks.filter(sink => sink.reachable).length
         }
-    },
+    };
+}
 
-    CallExpression(path) {
-        const node = path.node;
+function printAnalysis(filePath) {
+    const result = analyzeFile(filePath);
+    const { sources, sinks } = result;
 
-        if (
-            node.callee.type === "Identifier" &&
-            node.callee.name === "eval"
-        ) {
-            const identifiers = node.arguments.flatMap(arg =>
-                getIdentifiers(arg)
-            );
+    console.log("\nPROOFLOCK DATA-FLOW ANALYSIS");
+    console.log("============================");
 
-            const matched = identifiers.find(name =>
-                taintedVariables.has(name)
-            );
+    console.log("\nUNTRUSTED SOURCES:");
 
-            const directSource = containsSource(node.arguments);
+    if (sources.length === 0) {
+        console.log("No sources found.");
+    }
 
-            sinks.push({
-                name: "eval()",
-                line: node.loc.start.line,
-                reachable: directSource || Boolean(matched),
-                variable: matched || "Direct source"
-            });
+    sources.forEach(source => {
+        console.log("Source variable:", source.variable, "| Line:", source.line);
+    });
+
+    console.log("\nDANGEROUS SINKS:");
+
+    if (sinks.length === 0) {
+        console.log("No sinks found.");
+    }
+
+    sinks.forEach(sink => {
+        console.log("Sink:", sink.name, "| Line:", sink.line);
+
+        if (sink.reachable) {
+            console.log("Data Flow: SOURCE TO SINK DETECTED", "| Variable:", sink.variable);
+        } else {
+            console.log("Data Flow: No tainted input detected");
         }
-    }
-});
+    });
 
-// Step 4: Display analysis results
-console.log("\nPROOFLOCK DATA-FLOW ANALYSIS");
-console.log("============================");
-
-console.log("\nUNTRUSTED SOURCES:");
-
-if (sources.length === 0) {
-    console.log("No sources found.");
+    console.log("\nANALYSIS SUMMARY");
+    console.log("----------------------------");
+    console.log("Total sources:", result.summary.totalSources);
+    console.log("Total sinks:", result.summary.totalSinks);
+    console.log("Potential source-to-sink flows:", result.summary.potentialFlows);
 }
 
-sources.forEach(source => {
-    console.log(
-        "Source variable:", source.variable,
-        "| Line:", source.line
-    );
-});
+module.exports = {
+    analyze: analyzeFile,
+    analyzeFile,
+    printAnalysis
+};
 
-console.log("\nDANGEROUS SINKS:");
+if (require.main === module) {
+    const filePath = process.argv[2];
 
-if (sinks.length === 0) {
-    console.log("No sinks found.");
-}
-
-sinks.forEach(sink => {
-    console.log(
-        "Sink:", sink.name,
-        "| Line:", sink.line
-    );
-
-    if (sink.reachable) {
-        console.log(
-            "Data Flow: SOURCE TO SINK DETECTED",
-            "| Variable:", sink.variable
-        );
-    } else {
-        console.log("Data Flow: No tainted input detected");
+    if (!filePath) {
+        console.log("Usage: node ast-engine/parser.js <file>");
+        process.exit(1);
     }
-});
 
-// Step 5: Summary
-console.log("\nANALYSIS SUMMARY");
-console.log("----------------------------");
-console.log("Total sources:", sources.length);
-console.log("Total sinks:", sinks.length);
-
-console.log(
-    "Potential source-to-sink flows:",
-    sinks.filter(sink => sink.reachable).length
-);
+    printAnalysis(filePath);
+}
