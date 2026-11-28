@@ -163,6 +163,8 @@ test("selects the declared install manager and enforces isolated lifecycle argum
     expect(findProjectLock(directory, { packageManager: "pnpm@9.15.9" }).type).toBe("pnpm");
 
     const args = buildDockerArgs(directory, "C:\\monitor.cjs", "pnpm", "lifecycle");
+    const uid = typeof process.getuid === "function" ? process.getuid() : 1000;
+    const gid = typeof process.getgid === "function" ? process.getgid() : 1000;
     expect(args).toContain("none");
     expect(args).toContain("--cap-drop");
     expect(args).toContain("ALL");
@@ -170,6 +172,7 @@ test("selects the declared install manager and enforces isolated lifecycle argum
     expect(args).toContain("--read-only");
     expect(args).toContain("--offline");
     expect(args).not.toContain("--privileged");
+    expect(args[args.indexOf("--user") + 1]).toBe(`${uid}:${gid}`);
 
     const events = parseMonitorEvents(
       `PROOFLOCK_INSTALL_EVENT:${JSON.stringify({ type: "process-spawn-attempt", command: "node" })}\n`

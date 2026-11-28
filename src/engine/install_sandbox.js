@@ -12,6 +12,8 @@ const MAX_OUTPUT_BYTES = 500000;
 const DEFAULT_TIMEOUT_MS = 180000;
 
 function isolationArgs(network) {
+  const uid = typeof process.getuid === "function" ? process.getuid() : 1000;
+  const gid = typeof process.getgid === "function" ? process.getgid() : 1000;
   return [
     "--rm",
     "--name", `prooflock-install-${crypto.randomBytes(6).toString("hex")}`,
@@ -23,7 +25,7 @@ function isolationArgs(network) {
     "--security-opt", "no-new-privileges",
     "--read-only",
     "--tmpfs", "/tmp:rw,nosuid,nodev,size=128m",
-    "--user", "1000:1000"
+    "--user", `${uid}:${gid}`
   ];
 }
 
