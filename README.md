@@ -1,7 +1,7 @@
 # unified-supply-chain-xss-prooflock
 Research pipeline for unified supply-chain security and XSS ProofLock verification
 
-## Phase 1 local XSS verification
+## Local XSS verification
 
 `npm test` includes loopback-only Playwright replay cases for reflected, stored, and DOM XSS in `tests/xss_vectors.spec.js`. The testbed binds to an ephemeral `127.0.0.1` port, uses an in-memory store for the stored-XSS round trip, and never accepts a remote target. Each case records the executed payload, DOM snapshot, console events, network request/response details, and a screenshot under `telemetry_artifacts/`.
 
