@@ -1,46 +1,68 @@
-// src/engine/patch_generator.js
+const { parse } = require("@babel/parser");
 
-/**
- * Generates secure code mutations based on the detected vulnerability sink or vector.
- */
+function parseAssignment(unsafeSnippet) {
+  if (typeof unsafeSnippet !== "string" || !unsafeSnippet.trim()) {
+    throw new TypeError("A non-empty JavaScript assignment is required.");
+  }
+
+  let program;
+  try {
+    program = parse(unsafeSnippet, { sourceType: "unambiguous" });
+  } catch (error) {
+    throw new Error(`Cannot generate a remediation patch for invalid JavaScript: ${error.message}`);
+  }
+
+  const statements = program.program.body;
+  const statement = statements.length === 1 ? statements[0] : null;
+  const expression = statement && statement.type === "ExpressionStatement"
+    ? statement.expression
+    : null;
+  if (!expression || expression.type !== "AssignmentExpression" || expression.operator !== "=") {
+    throw new Error("Remediation patches require one direct JavaScript assignment.");
+  }
+
+  return { expression, source: unsafeSnippet };
+}
+
+function replaceNode(source, node, replacement) {
+  return source.slice(0, node.start) + replacement + source.slice(node.end);
+}
+
 function generateRemediationPatch(vulnerabilityType, unsafeSnippet) {
-    let patchedCode = "";
-    let explanation = "";
+  const { expression, source } = parseAssignment(unsafeSnippet);
+  const left = expression.left;
+  if (left.type !== "MemberExpression" || left.computed || left.property.type !== "Identifier") {
+    throw new Error("The assignment must target a supported DOM property.");
+  }
 
-    switch (vulnerabilityType) {
-        case "DOM_REFLECTED_SINK":
-            patchedCode = unsafeSnippet.replace(
-                /innerHTML\s*=\s*(.*);/,
-                'textContent = $1; // Patched: Use textContent to prevent script execution'
-            );
-            explanation = "Replaced unsafe `innerHTML` assignment with `textContent` to ensure user input is treated as plain text rather than executable markup.";
-            break;
-
-        case "SCRIPT_INJECT_VECTOR":
-            patchedCode = `DOMPurify.sanitize(${unsafeSnippet})` ;
-            explanation = "Wrapped input in a strict HTML sanitizer (DOMPurify) to strip out malicious script tags and event handlers before rendering.";
-            break;
-
-        case "UNSANITIZED_ATTRIBUTE":
-            patchedCode = unsafeSnippet.replace(
-                /on\w+\s*=\s*["'].*?["']/,
-                ''
-            );
-            explanation = "Removed dangerous inline event handler attributes (e.g., `onerror`, `onload`) from the DOM element.";
-            break;
-
-        default:
-            patchedCode = `// Apply strict input validation and encoding\nconst safeInput = encodeURIComponent(${unsafeSnippet});`;
-            explanation = "Applied general encoding and strict boundary validation.";
+  let patchedCode;
+  let explanation;
+  if (
+    vulnerabilityType === "DOM_REFLECTED_SINK" ||
+    vulnerabilityType === "SCRIPT_INJECT_VECTOR"
+  ) {
+    if (left.property.name !== "innerHTML") {
+      throw new Error(`${vulnerabilityType} patches require a direct innerHTML assignment.`);
     }
+    patchedCode = replaceNode(source, left.property, "textContent");
+    explanation = "Replaced the innerHTML assignment with textContent so the value is rendered as text, not markup.";
+  } else if (vulnerabilityType === "UNSANITIZED_ATTRIBUTE") {
+    if (!/^on[a-z]+$/i.test(left.property.name)) {
+      throw new Error("UNSANITIZED_ATTRIBUTE patches require a direct inline event-handler assignment.");
+    }
+    patchedCode = replaceNode(source, expression.right, "null");
+    explanation = `Disabled the inline ${left.property.name} handler by assigning null.`;
+  } else {
+    throw new Error(`Unsupported vulnerability type: ${vulnerabilityType}`);
+  }
 
-    return {
-        vulnerability: vulnerabilityType,
-        original: unsafeSnippet,
-        patch: patchedCode,
-        recommendation: explanation,
-        timestamp: new Date().toISOString()
-    };
+  return {
+    vulnerability: vulnerabilityType,
+    original: unsafeSnippet,
+    patch: patchedCode,
+    recommendation: explanation,
+    timestamp: new Date().toISOString()
+  };
 }
 
 module.exports = { generateRemediationPatch };

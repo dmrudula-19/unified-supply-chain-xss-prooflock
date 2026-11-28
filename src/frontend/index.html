@@ -100,7 +100,12 @@
         <section id="artifacts" class="content-panel" aria-labelledby="artifacts-title">
           <div class="panel-header">
             <div><span class="eyebrow">Evidence</span><h2 id="artifacts-title" class="section-title">Generated artifacts</h2></div>
-            <span id="artifact-count" class="subtle-label">0 files</span>
+            <div class="artifact-controls">
+              <label for="artifact-date" class="subtle-label">Date</label>
+              <input id="artifact-date" class="artifact-date" type="date" aria-describedby="artifact-count" />
+              <button id="artifact-today" class="btn-secondary" type="button">Today</button>
+              <span id="artifact-count" class="subtle-label" aria-live="polite">0 files</span>
+            </div>
           </div>
           <div id="artifact-list" class="table-wrap"></div>
         </section>

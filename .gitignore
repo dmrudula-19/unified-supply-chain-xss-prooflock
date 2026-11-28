@@ -1,2 +1,12 @@
 node_modules/
 unified-supply-chain-xss-prooflock/
+.env.dvwa
+/test-results/
+/playwright-report/
+/artifacts/AST_Run_*.json
+/artifacts/Sandbox_Run_*.json
+/telemetry_artifacts/closed_loop_*.json
+/telemetry_artifacts/closed_loop_*_before.png
+/telemetry_artifacts/closed_loop_*_after.png
+/telemetry_artifacts/xss_replay_*.json
+/telemetry_artifacts/xss_replay_*.png

@@ -78,8 +78,10 @@ async function runSupplyChainPipeline(options = {}) {
       reason: "Stage 1 did not produce dependency data."
     };
   } else {
-    const dependencies = stage1.dependencies.map((dependency) => dependency.name);
-    const results = await mapWithConcurrency(dependencies, registryConcurrency, async (name) => {
+    const packages = Array.isArray(stage1.registryPackages)
+      ? stage1.registryPackages
+      : stage1.dependencies.map((dependency) => dependency.name);
+    const results = await mapWithConcurrency(packages, registryConcurrency, async (name) => {
       try {
         return await registryCheck(name, options.registryOptions || {});
       } catch (error) {
@@ -151,6 +153,7 @@ async function runSupplyChainPipeline(options = {}) {
     policy: { blockOnHighRisk },
     summary: {
       dependencyCount: stage1.totalDependencies || 0,
+      registryPackagesChecked: stage2.checkedPackages || 0,
       highRiskLockFindings: highRiskLockFindings.length,
       highRiskRegistryPackages: highRiskRegistryPackages.length,
       unknownRegistryPackages: unknownRegistryPackages.length,

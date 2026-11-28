@@ -7,7 +7,7 @@ test.describe('ProofLock Benign Input Regression Suite', () => {
     const { regression_cases } = JSON.parse(rawData);
 
     regression_cases.forEach(({ id, category, input, expected }) => {
-        test(`[${id}] Should pass safe input: ${category}`, async ({ request }) => {
+        test(`[${id}] Should preserve safe input: ${category}`, async ({ request, page }) => {
             const baseUrl = process.env.PROOFLOCK_BASE_URL || 'http://127.0.0.1:3000';
             const response = await request.post(`${baseUrl}/api/vulnerable-sink`, {
                 data: { payload: input, sourceContext: 'REGRESSION_TEST' }
@@ -25,6 +25,13 @@ test.describe('ProofLock Benign Input Regression Suite', () => {
                 .replaceAll('"', '&quot;')
                 .replaceAll("'", '&#39;');
             expect(jsonResponse.sanitized).toBe(expectedSanitized);
+
+            const renderedText = await page.evaluate((sanitized) => {
+                const container = document.createElement('div');
+                container.innerHTML = sanitized;
+                return container.textContent;
+            }, jsonResponse.sanitized);
+            expect(renderedText).toBe(input);
         });
     });
 });

@@ -12,6 +12,39 @@ const { generateRemediationPatch } = require("../src/engine/patch_generator.js")
 const VULNERABLE_APP = path.join(__dirname, "testbed", "reflected_app.js");
 const EVIDENCE_DIR = path.join(__dirname, "..", "telemetry_artifacts");
 
+test("remediation generator changes a direct HTML sink to a text sink", () => {
+  const snippet = 'document.getElementById("output").innerHTML = message;';
+  const recommendation = generateRemediationPatch("DOM_REFLECTED_SINK", snippet);
+
+  expect(recommendation.patch).toBe('document.getElementById("output").textContent = message;');
+  expect(recommendation.recommendation).toContain("rendered as text");
+});
+
+test("script-injection remediation uses the same text-only DOM mutation", () => {
+  const recommendation = generateRemediationPatch(
+    "SCRIPT_INJECT_VECTOR",
+    "output.innerHTML = untrusted;"
+  );
+
+  expect(recommendation.patch).toBe("output.textContent = untrusted;");
+});
+
+test("remediation generator disables a direct inline event-handler assignment", () => {
+  const recommendation = generateRemediationPatch(
+    "UNSANITIZED_ATTRIBUTE",
+    "image.onerror = handler;"
+  );
+
+  expect(recommendation.patch).toBe("image.onerror = null;");
+});
+
+test("remediation generator rejects unsupported snippets instead of returning a fallback", () => {
+  expect(() => generateRemediationPatch("DOM_REFLECTED_SINK", "output.textContent = message;"))
+    .toThrow("DOM_REFLECTED_SINK patches require a direct innerHTML assignment.");
+  expect(() => generateRemediationPatch("UNKNOWN", "output.innerHTML = message;"))
+    .toThrow("Unsupported vulnerability type: UNKNOWN");
+});
+
 function startTestbed(getScript) {
   const server = http.createServer((request, response) => {
     const requestUrl = new URL(request.url, "http://127.0.0.1");

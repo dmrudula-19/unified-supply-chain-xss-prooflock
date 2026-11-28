@@ -1,8 +1,185 @@
 {
-  "timestamp": "2026-11-27T12:32:07.751Z",
-  "completedAt": "2026-11-27T12:32:08.392Z",
+  "runId": "1795842182415",
+  "timestamp": "2026-11-28T05:03:02.415Z",
   "stage": "Phase 4 - Dynamic XSS Verification",
+  "scope": "Loopback-only testbed",
   "testVector": "<img src=x onerror=\"window.__prooflockExecuted=true\">",
+  "ast": {
+    "before": {
+      "filePath": "stage4-local-testbed/app.js",
+      "sources": [
+        {
+          "name": "location.search",
+          "variable": "message",
+          "line": 1,
+          "column": 37
+        }
+      ],
+      "sinks": [
+        {
+          "findingId": "4e8389f97a119714b41a",
+          "name": "innerHTML",
+          "line": 3,
+          "column": 1,
+          "endColumn": 27,
+          "reachable": true,
+          "classification": "Confirmed Reachable",
+          "function": "<module>",
+          "variable": "message",
+          "sources": [
+            {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            }
+          ],
+          "traces": [
+            {
+              "source": {
+                "name": "location.search",
+                "line": 1,
+                "column": 37,
+                "variable": "message"
+              },
+              "dataFlow": [
+                "message",
+                "innerHTML@3"
+              ],
+              "entrypoint": "<module>",
+              "entrypointReason": "module-execution",
+              "calls": []
+            }
+          ],
+          "trace": {
+            "source": {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            },
+            "dataFlow": [
+              "message",
+              "innerHTML@3"
+            ],
+            "entrypoint": "<module>",
+            "entrypointReason": "module-execution",
+            "calls": []
+          },
+          "runtimeEvidence": [
+            {
+              "sink": "innerHTML",
+              "line": 3,
+              "column": 18,
+              "executed": true,
+              "taintedValueObserved": true
+            }
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "findingId": "4e8389f97a119714b41a",
+          "name": "innerHTML",
+          "line": 3,
+          "column": 1,
+          "endColumn": 27,
+          "reachable": true,
+          "classification": "Confirmed Reachable",
+          "function": "<module>",
+          "variable": "message",
+          "sources": [
+            {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            }
+          ],
+          "traces": [
+            {
+              "source": {
+                "name": "location.search",
+                "line": 1,
+                "column": 37,
+                "variable": "message"
+              },
+              "dataFlow": [
+                "message",
+                "innerHTML@3"
+              ],
+              "entrypoint": "<module>",
+              "entrypointReason": "module-execution",
+              "calls": []
+            }
+          ],
+          "trace": {
+            "source": {
+              "name": "location.search",
+              "line": 1,
+              "column": 37,
+              "variable": "message"
+            },
+            "dataFlow": [
+              "message",
+              "innerHTML@3"
+            ],
+            "entrypoint": "<module>",
+            "entrypointReason": "module-execution",
+            "calls": []
+          },
+          "runtimeEvidence": [
+            {
+              "sink": "innerHTML",
+              "line": 3,
+              "column": 18,
+              "executed": true,
+              "taintedValueObserved": true
+            }
+          ]
+        }
+      ],
+      "callGraph": {
+        "entrypoints": [],
+        "functions": []
+      },
+      "summary": {
+        "totalSources": 1,
+        "totalSinks": 1,
+        "totalFlows": 1,
+        "confirmedReachable": 1,
+        "potentiallyReachable": 0,
+        "unreachable": 0,
+        "potentialFlows": 1
+      }
+    },
+    "after": {
+      "filePath": "stage4-local-testbed/app.fixed.js",
+      "sources": [
+        {
+          "name": "location.search",
+          "variable": "message",
+          "line": 1,
+          "column": 37
+        }
+      ],
+      "sinks": [],
+      "findings": [],
+      "callGraph": {
+        "entrypoints": [],
+        "functions": []
+      },
+      "summary": {
+        "totalSources": 1,
+        "totalSinks": 0,
+        "totalFlows": 0,
+        "confirmedReachable": 0,
+        "potentiallyReachable": 0,
+        "unreachable": 0,
+        "potentialFlows": 0
+      }
+    }
+  },
   "exploitReplay": {
     "baselineMarkupRendered": true,
     "baselineExecuted": true,
@@ -10,6 +187,108 @@
     "fixedExecuted": false,
     "fixedOutput": "<img src=x onerror=\"window.__prooflockExecuted=true\">"
   },
+  "runtimeEvidence": [
+    {
+      "sink": "innerHTML",
+      "line": 3,
+      "column": 18,
+      "executed": true,
+      "taintedValueObserved": true
+    }
+  ],
+  "consoleEvents": [],
+  "networkEvents": [
+    {
+      "event": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50774/?message=%3Cimg%20src%3Dx%20onerror%3D%22window.__prooflockExecuted%3Dtrue%22%3E",
+      "postData": null
+    },
+    {
+      "event": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50774/?message=%3Cimg%20src%3Dx%20onerror%3D%22window.__prooflockExecuted%3Dtrue%22%3E"
+    },
+    {
+      "event": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50774/app.js",
+      "postData": null
+    },
+    {
+      "event": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50774/app.js"
+    },
+    {
+      "event": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50774/x",
+      "postData": null
+    },
+    {
+      "event": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50774/x"
+    },
+    {
+      "event": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50774/?message=%3Cimg%20src%3Dx%20onerror%3D%22window.__prooflockExecuted%3Dtrue%22%3E",
+      "postData": null
+    },
+    {
+      "event": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50774/?message=%3Cimg%20src%3Dx%20onerror%3D%22window.__prooflockExecuted%3Dtrue%22%3E"
+    },
+    {
+      "event": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50774/app.js",
+      "postData": null
+    },
+    {
+      "event": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50774/app.js"
+    },
+    {
+      "event": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50774/?message=Plain%20text%20with%20**markdown**%20and%20%26%20entities",
+      "postData": null
+    },
+    {
+      "event": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50774/?message=Plain%20text%20with%20**markdown**%20and%20%26%20entities"
+    },
+    {
+      "event": "request",
+      "method": "GET",
+      "url": "http://127.0.0.1:50774/app.js",
+      "postData": null
+    },
+    {
+      "event": "response",
+      "status": 200,
+      "url": "http://127.0.0.1:50774/app.js"
+    }
+  ],
+  "snapshots": {
+    "before": "<img src=\"x\" onerror=\"window.__prooflockExecuted=true\">",
+    "after": "&lt;img src=x onerror=\"window.__prooflockExecuted=true\"&gt;"
+  },
   "benignRegressionPassed": true,
-  "status": "VERIFIED_FIX"
+  "status": "VERIFIED_FIX",
+  "remediation": {
+    "vulnerability": "DOM_REFLECTED_SINK",
+    "original": "output.innerHTML = message;",
+    "patch": "output.textContent = message;",
+    "recommendation": "Replaced the innerHTML assignment with textContent so the value is rendered as text, not markup.",
+    "timestamp": "2026-11-28T05:03:02.921Z"
+  },
+  "completedAt": "2026-11-28T05:03:04.469Z",
+  "durationMs": 2054
 }

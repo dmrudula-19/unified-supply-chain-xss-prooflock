@@ -668,8 +668,47 @@ code {
   font-size: 0.7rem;
 }
 
+.artifact-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.artifact-date {
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #0b1523;
+  color: var(--text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.artifact-controls .btn-secondary {
+  height: 36px;
+  padding: 0 10px;
+}
+
 .sync-error {
   color: var(--danger);
+}
+
+@media (max-width: 720px) {
+  #artifacts .panel-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .artifact-controls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  #artifact-count {
+    margin-left: auto;
+  }
 }
 
 .content-panel {

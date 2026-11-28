@@ -274,6 +274,7 @@ app.post("/api/tests/run", (req, res) => {
     PLAYWRIGHT_CLI,
     "test",
     "tests/regression_test.spec.js",
+    "tests/frontend_artifacts.spec.js",
     "tests/closed_loop.spec.js",
     "tests/xss_replay.spec.js",
     "tests/xss_vectors.spec.js",
@@ -321,7 +322,7 @@ app.post("/api/tests/run", (req, res) => {
     const stats = report && report.stats ? report.stats : {};
     const result = {
       status: spawnError || timedOut ? "error" : (exitCode === 0 ? "passed" : "failed"),
-      command: "playwright test tests/regression_test.spec.js tests/closed_loop.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/sandbox.spec.js tests/reachability.spec.js --reporter=json",
+      command: "playwright test tests/regression_test.spec.js tests/frontend_artifacts.spec.js tests/closed_loop.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/sandbox.spec.js tests/reachability.spec.js --reporter=json",
       startedAt,
       finishedAt: new Date().toISOString(),
       exitCode: exitCode === null ? 1 : exitCode,

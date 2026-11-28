@@ -53,6 +53,18 @@ test("detects evidence tampering and broken links across benchmark runs", () => 
     const previousKey = process.env.PROOFLOCK_EVIDENCE_HMAC_KEY;
     process.env.PROOFLOCK_EVIDENCE_HMAC_KEY = "test-only-evidence-key";
     try {
+      const unsignedFields = {
+        runId: "unsigned-run",
+        reportPath: path.relative(ROOT, secondReport).split(path.sep).join("/"),
+        reportSha256: crypto.createHash("sha256").update(secondBytes).digest("hex"),
+        previousRecordSha256: null
+      };
+      fs.writeFileSync(ledgerPath, `${JSON.stringify({
+        ...unsignedFields,
+        recordSha256: hashRecord(unsignedFields)
+      })}\n`);
+      expect(verifyLedger(ledgerPath).errors.some((error) => error.includes("missing HMAC"))).toBe(true);
+
       const authenticatedFields = {
         runId: "authenticated-run",
         reportPath: path.relative(ROOT, secondReport).split(path.sep).join("/"),

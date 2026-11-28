@@ -1,6 +1,19 @@
 import { fetchDashboard, runAstAnalysis, runRegressionSuite, runSandboxTarget } from "./api.js";
 
 let refreshInProgress = false;
+let artifactRecords = [];
+
+function localDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function artifactDateKey(timestamp) {
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? "" : localDateKey(date);
+}
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -183,15 +196,25 @@ function renderTelemetry(telemetry) {
 
 function renderArtifacts(artifacts) {
   const container = document.getElementById("artifact-list");
-  document.getElementById("artifact-count").textContent = `${artifacts.length} file${artifacts.length === 1 ? "" : "s"}`;
-  if (!artifacts.length) {
+  artifactRecords = Array.isArray(artifacts) ? artifacts : [];
+  const dateInput = document.getElementById("artifact-date");
+  if (!dateInput.value) dateInput.value = localDateKey(new Date());
+  const date = dateInput.value;
+  const dailyArtifacts = artifactRecords.filter((artifact) => artifactDateKey(artifact.modifiedAt) === date);
+  document.getElementById("artifact-count").textContent =
+    `${dailyArtifacts.length} of ${artifactRecords.length} file${artifactRecords.length === 1 ? "" : "s"} · ${date}`;
+  if (!artifactRecords.length) {
     container.innerHTML = `<div class="empty-state">No artifacts found in artifacts/, telemetry_artifacts/, or test-results/.</div>`;
+    return;
+  }
+  if (!dailyArtifacts.length) {
+    container.innerHTML = `<div class="empty-state">No artifacts found for ${escapeHtml(date)}. Choose another date to browse older files.</div>`;
     return;
   }
   container.innerHTML = `
     <table class="data-table">
       <thead><tr><th>Artifact</th><th>Source</th><th>Updated</th><th>Size</th><th></th></tr></thead>
-      <tbody>${artifacts.map((artifact) => `
+      <tbody>${dailyArtifacts.map((artifact) => `
         <tr>
           <td><strong>${escapeHtml(artifact.name)}</strong></td>
           <td>${escapeHtml(artifact.directory)}</td>
@@ -304,6 +327,15 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     item.classList.add("active");
     item.setAttribute("aria-current", "page");
   });
+});
+
+const artifactDateInput = document.getElementById("artifact-date");
+const artifactTodayButton = document.getElementById("artifact-today");
+artifactDateInput.value = localDateKey(new Date());
+artifactDateInput.addEventListener("change", () => renderArtifacts(artifactRecords));
+artifactTodayButton.addEventListener("click", () => {
+  artifactDateInput.value = localDateKey(new Date());
+  renderArtifacts(artifactRecords);
 });
 
 refreshDashboard();

@@ -23,6 +23,30 @@
       "category": "Safe URL Path",
       "input": "/api/v1/dashboard/telemetry?user=admin",
       "expected": "RENDERED_SAFE"
+    },
+    {
+      "id": "REG-005",
+      "category": "Plain Text and Punctuation",
+      "input": "Keep **markdown**, & symbols, < brackets, and > signs.",
+      "expected": "RENDERED_SAFE"
+    },
+    {
+      "id": "REG-006",
+      "category": "Quoted Text",
+      "input": "Keep \"double quotes\" and 'single quotes'.",
+      "expected": "RENDERED_SAFE"
+    },
+    {
+      "id": "REG-007",
+      "category": "Unicode and Whitespace",
+      "input": "café — 東京; tabs\tand spaces.",
+      "expected": "RENDERED_SAFE"
+    },
+    {
+      "id": "REG-008",
+      "category": "HTML-Looking Plain Text",
+      "input": "<strong>literal text</strong> should remain text.",
+      "expected": "RENDERED_SAFE"
     }
   ]
 }

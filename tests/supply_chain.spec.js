@@ -31,6 +31,11 @@ function writeNpmFixture(directory, options = {}) {
         version: options.version || "1.2.3",
         resolved: "https://registry.npmjs.org/fixture-package/-/fixture-package-1.2.3.tgz",
         integrity: options.integrity || VALID_INTEGRITY
+      },
+      "node_modules/transitive-fixture": {
+        version: "2.3.4",
+        resolved: "https://registry.npmjs.org/transitive-fixture/-/transitive-fixture-2.3.4.tgz",
+        integrity: VALID_INTEGRITY
       }
     }
   }, null, 2));
@@ -46,6 +51,7 @@ test("audits npm and pnpm locks for manifest consistency and integrity", () => {
     const npmReport = analyzeProject(npmDirectory);
     expect(npmReport.lockfiles[0].type).toBe("npm");
     expect(npmReport.directDependencies[0].lockedVersion).toBe("1.2.3");
+    expect(npmReport.registryPackages).toContain("transitive-fixture");
     expect(npmReport.findings).toEqual([]);
 
     fs.writeFileSync(path.join(npmDirectory, "package-lock.json"), JSON.stringify({
@@ -82,6 +88,7 @@ packages:
     const pnpmReport = analyzeProject(pnpmDirectory);
     expect(pnpmReport.lockfiles[0].type).toBe("pnpm");
     expect(pnpmReport.directDependencies[0].lockedVersion).toBe("1.2.3");
+    expect(pnpmReport.registryPackages).toContain("fixture-package");
     expect(pnpmReport.findings).toEqual([]);
   } finally {
     fs.rmSync(npmDirectory, { recursive: true, force: true });
@@ -117,6 +124,32 @@ test("flags npm packages with rapid release spikes", async () => {
   expect(report.flags).toContain("Rapid release spike detected");
   expect(report.flags).toContain("Single maintainer dependency risk");
   expect(report.risk).toBe("HIGH");
+});
+
+test("retries transient npm registry failures", async () => {
+  let attempts = 0;
+  const now = Date.parse("2026-11-27T00:00:00Z");
+  const report = await checkRegistryMetadata("fixture-package", {
+    now,
+    retries: 2,
+    timeoutMs: 100,
+    fetchImpl: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("temporary registry timeout");
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          time: { created: new Date(now - 365 * 86400000).toISOString() },
+          maintainers: [{ name: "maintainer-one" }, { name: "maintainer-two" }]
+        })
+      };
+    }
+  });
+
+  expect(attempts).toBe(2);
+  expect(report.status).toBe("AUDITED");
+  expect(report.risk).toBe("LOW");
 });
 
 test("selects the declared install manager and enforces isolated lifecycle arguments", () => {
@@ -167,6 +200,8 @@ test("writes all four structured evidence stages from an orchestrated run", asyn
     });
 
     expect(result.finalReport.status).toBe("COMPLETED");
+    expect(result.stage2.checkedPackages).toBe(2);
+    expect(result.stage2.results.map((item) => item.package)).toContain("transitive-fixture");
     for (const artifactName of [
       "stage1_telemetry.json",
       "stage2_telemetry.json",

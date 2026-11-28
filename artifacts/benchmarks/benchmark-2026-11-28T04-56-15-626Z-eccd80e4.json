@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "runId": "2026-11-28T04-56-15-626Z-eccd80e4",
+  "startedAt": "2026-11-28T04:56:15.627Z",
+  "completedAt": "2026-11-28T04:56:19.682Z",
+  "totalElapsedMs": 4055,
+  "metricDefinitions": {
+    "verifiedFixRate": "Verified vulnerable-app fixes / vulnerable applications in the benchmark.",
+    "falseFixRate": "Failed or unverified attempted fixes / all attempted fixes.",
+    "functionalRegressionRate": "Failed benign-input checks / all benign-input checks after workflow changes.",
+    "elapsedMs": "Monotonic high-resolution elapsed time measured for each workflow and total run."
+  },
+  "integrity": {
+    "algorithm": "SHA-256 report digest with append-only hash-linked ledger; optional HMAC-SHA-256 via PROOFLOCK_EVIDENCE_HMAC_KEY."
+  },
+  "workflows": {
+    "scanner-only": {
+      "metrics": {
+        "applications": 3,
+        "vulnerableApplications": 2,
+        "verifiedFixes": null,
+        "attemptedFixes": null,
+        "falseFixes": null,
+        "functionalRegressions": null,
+        "benignChecks": null,
+        "scannerDetections": 2,
+        "scannerDetectionRate": 1,
+        "scannerFalsePositives": 0,
+        "verifiedFixRate": null,
+        "falseFixRate": null,
+        "functionalRegressionRate": null,
+        "elapsedMs": 42.5248
+      },
+      "results": [
+        {
+          "application": "reflected-query",
+          "expectedVulnerable": true,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": true,
+            "markupRendered": true,
+            "exploitExecuted": true,
+            "sourceBytes": 156
+          },
+          "scannerDetected": true,
+          "potentialFlows": 1,
+          "fixAttempted": false,
+          "fixVerified": null,
+          "elapsedMs": 37.6866
+        },
+        {
+          "application": "aliased-query",
+          "expectedVulnerable": true,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": true,
+            "markupRendered": true,
+            "exploitExecuted": true,
+            "sourceBytes": 188
+          },
+          "scannerDetected": true,
+          "potentialFlows": 1,
+          "fixAttempted": false,
+          "fixVerified": null,
+          "elapsedMs": 2.8048
+        },
+        {
+          "application": "safe-text",
+          "expectedVulnerable": false,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": false,
+            "markupRendered": false,
+            "exploitExecuted": false,
+            "sourceBytes": 158
+          },
+          "scannerDetected": false,
+          "potentialFlows": 0,
+          "fixAttempted": false,
+          "fixVerified": null,
+          "elapsedMs": 2.0334
+        }
+      ]
+    },
+    "fix-only": {
+      "metrics": {
+        "applications": 3,
+        "vulnerableApplications": 2,
+        "verifiedFixes": 2,
+        "attemptedFixes": 2,
+        "falseFixes": 0,
+        "functionalRegressions": 0,
+        "benignChecks": 3,
+        "scannerDetections": null,
+        "scannerDetectionRate": null,
+        "scannerFalsePositives": null,
+        "verifiedFixRate": 1,
+        "falseFixRate": 0,
+        "functionalRegressionRate": 0,
+        "elapsedMs": 954.5305
+      },
+      "results": [
+        {
+          "application": "reflected-query",
+          "expectedVulnerable": true,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": true,
+            "markupRendered": true,
+            "exploitExecuted": true,
+            "sourceBytes": 156
+          },
+          "scannerDetected": null,
+          "fixAttempted": true,
+          "fixVerified": true,
+          "exploitVerification": {
+            "passed": true,
+            "output": "<img src=x onerror=\"window.__prooflockExecuted=true\">",
+            "markupRendered": false
+          },
+          "postFixPotentialFlows": null,
+          "benignRegression": {
+            "passed": true,
+            "output": "Plain text with **markdown** and & entities"
+          },
+          "patch": {
+            "vulnerability": "DOM_REFLECTED_SINK",
+            "original": "output.innerHTML = message;",
+            "patch": "output.textContent = message;",
+            "recommendation": "Replaced the innerHTML assignment with textContent so the value is rendered as text, not markup.",
+            "timestamp": "2026-11-28T04:56:16.341Z"
+          },
+          "elapsedMs": 333.5613
+        },
+        {
+          "application": "aliased-query",
+          "expectedVulnerable": true,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": true,
+            "markupRendered": true,
+            "exploitExecuted": true,
+            "sourceBytes": 188
+          },
+          "scannerDetected": null,
+          "fixAttempted": true,
+          "fixVerified": true,
+          "exploitVerification": {
+            "passed": true,
+            "output": "<img src=x onerror=\"window.__prooflockExecuted=true\">",
+            "markupRendered": false
+          },
+          "postFixPotentialFlows": null,
+          "benignRegression": {
+            "passed": true,
+            "output": "Plain text with **markdown** and & entities"
+          },
+          "patch": {
+            "vulnerability": "DOM_REFLECTED_SINK",
+            "original": "output.innerHTML = message;",
+            "patch": "output.textContent = message;",
+            "recommendation": "Replaced the innerHTML assignment with textContent so the value is rendered as text, not markup.",
+            "timestamp": "2026-11-28T04:56:17.300Z"
+          },
+          "elapsedMs": 296.8782
+        },
+        {
+          "application": "safe-text",
+          "expectedVulnerable": false,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": false,
+            "markupRendered": false,
+            "exploitExecuted": false,
+            "sourceBytes": 158
+          },
+          "scannerDetected": null,
+          "fixAttempted": false,
+          "fixVerified": null,
+          "exploitVerification": {
+            "passed": true,
+            "output": "<img src=x onerror=\"window.__prooflockExecuted=true\">",
+            "markupRendered": false
+          },
+          "postFixPotentialFlows": null,
+          "benignRegression": {
+            "passed": true,
+            "output": "Plain text with **markdown** and & entities"
+          },
+          "patch": null,
+          "elapsedMs": 324.091
+        }
+      ]
+    },
+    "prooflock-closed-loop": {
+      "metrics": {
+        "applications": 3,
+        "vulnerableApplications": 2,
+        "verifiedFixes": 2,
+        "attemptedFixes": 2,
+        "falseFixes": 0,
+        "functionalRegressions": 0,
+        "benignChecks": 3,
+        "scannerDetections": 2,
+        "scannerDetectionRate": 1,
+        "scannerFalsePositives": 0,
+        "verifiedFixRate": 1,
+        "falseFixRate": 0,
+        "functionalRegressionRate": 0,
+        "elapsedMs": 1084.7427
+      },
+      "results": [
+        {
+          "application": "reflected-query",
+          "expectedVulnerable": true,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": true,
+            "markupRendered": true,
+            "exploitExecuted": true,
+            "sourceBytes": 156
+          },
+          "scannerDetected": true,
+          "fixAttempted": true,
+          "fixVerified": true,
+          "exploitVerification": {
+            "passed": true,
+            "output": "<img src=x onerror=\"window.__prooflockExecuted=true\">",
+            "markupRendered": false
+          },
+          "postFixPotentialFlows": 0,
+          "benignRegression": {
+            "passed": true,
+            "output": "Plain text with **markdown** and & entities"
+          },
+          "patch": {
+            "vulnerability": "DOM_REFLECTED_SINK",
+            "original": "output.innerHTML = message;",
+            "patch": "output.textContent = message;",
+            "recommendation": "Replaced the innerHTML assignment with textContent so the value is rendered as text, not markup.",
+            "timestamp": "2026-11-28T04:56:16.685Z"
+          },
+          "elapsedMs": 354.7163
+        },
+        {
+          "application": "aliased-query",
+          "expectedVulnerable": true,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": true,
+            "markupRendered": true,
+            "exploitExecuted": true,
+            "sourceBytes": 188
+          },
+          "scannerDetected": true,
+          "fixAttempted": true,
+          "fixVerified": true,
+          "exploitVerification": {
+            "passed": true,
+            "output": "<img src=x onerror=\"window.__prooflockExecuted=true\">",
+            "markupRendered": false
+          },
+          "postFixPotentialFlows": 0,
+          "benignRegression": {
+            "passed": true,
+            "output": "Plain text with **markdown** and & entities"
+          },
+          "patch": {
+            "vulnerability": "DOM_REFLECTED_SINK",
+            "original": "output.innerHTML = message;",
+            "patch": "output.textContent = message;",
+            "recommendation": "Replaced the innerHTML assignment with textContent so the value is rendered as text, not markup.",
+            "timestamp": "2026-11-28T04:56:17.603Z"
+          },
+          "elapsedMs": 293.6659
+        },
+        {
+          "application": "safe-text",
+          "expectedVulnerable": false,
+          "baselineVerification": {
+            "passed": true,
+            "expectedVulnerable": false,
+            "markupRendered": false,
+            "exploitExecuted": false,
+            "sourceBytes": 158
+          },
+          "scannerDetected": false,
+          "fixAttempted": false,
+          "fixVerified": null,
+          "exploitVerification": {
+            "passed": true,
+            "output": "<img src=x onerror=\"window.__prooflockExecuted=true\">",
+            "markupRendered": false
+          },
+          "postFixPotentialFlows": null,
+          "benignRegression": {
+            "passed": true,
+            "output": "Plain text with **markdown** and & entities"
+          },
+          "patch": null,
+          "elapsedMs": 436.3605
+        }
+      ]
+    }
+  }
+}

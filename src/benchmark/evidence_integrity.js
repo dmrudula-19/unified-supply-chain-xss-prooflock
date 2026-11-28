@@ -59,8 +59,11 @@ function verifyLedger(ledgerPath = path.join(ROOT, "artifacts", "benchmark-ledge
       }
     }
 
+    const key = process.env.PROOFLOCK_EVIDENCE_HMAC_KEY;
+    if (key && !entry.hmacSha256) {
+      errors.push(`Ledger line ${index + 1} is missing HMAC authentication.`);
+    }
     if (entry.hmacSha256) {
-      const key = process.env.PROOFLOCK_EVIDENCE_HMAC_KEY;
       if (!key) {
         errors.push(`Ledger line ${index + 1} requires PROOFLOCK_EVIDENCE_HMAC_KEY.`);
       } else {

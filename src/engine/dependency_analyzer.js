@@ -226,6 +226,13 @@ function resolveDirectDependencies(manifestDependencies, parsed) {
   });
 }
 
+function isRegistryPackage(packagePath, resolved, lockType) {
+  if (lockType === "npm" && !packagePath.includes("node_modules/")) return false;
+  const localSource = /^(?:file|link|workspace|git)(?:\+|:|\/)/i;
+  return !localSource.test(packagePath) &&
+    !(typeof resolved === "string" && localSource.test(resolved));
+}
+
 function auditVersionSpecifiers(manifestDependencies) {
   return Object.entries(manifestDependencies).map(([name, specifier]) => {
     const flags = [];
@@ -263,11 +270,15 @@ function analyzeProject(projectDirectory) {
     const raw = fs.readFileSync(lockPath, "utf8");
     const lock = type === "pnpm" ? YAML.parse(raw) : JSON.parse(raw);
     const parsed = type === "pnpm" ? parsePnpmLock(lock) : parseNpmLock(lock);
+    const registryPackages = parsed.packages
+      .filter((pkg) => pkg.name && isRegistryPackage(pkg.packagePath, pkg.resolved, type))
+      .map(({ name, version, packagePath }) => ({ name, version, packagePath }));
     return {
       file: name,
       type,
       lockfileVersion: parsed.lockfileVersion,
       packageCount: parsed.packages.length,
+      registryPackages,
       directDependencies: resolveDirectDependencies(dependencies, parsed),
       findings: findLockfileFindings(parsed, dependencies, type)
     };
@@ -293,6 +304,9 @@ function analyzeProject(projectDirectory) {
   const findings = lockReports.flatMap((lockfile) =>
     lockfile.findings.map((finding) => ({ ...finding, lockfile: lockfile.file }))
   );
+  const registryPackages = [...new Set(lockReports.flatMap((lockfile) =>
+    (lockfile.registryPackages || []).map((pkg) => pkg.name)
+  ))].sort();
   const versionAudit = auditVersionSpecifiers(dependencies);
   return {
     status: findings.some((finding) => finding.severity === "HIGH") ? "RISK_FOUND" : "AUDITED",
@@ -300,6 +314,7 @@ function analyzeProject(projectDirectory) {
     auditTimestamp: new Date().toISOString(),
     totalDependencies: Object.keys(dependencies).length,
     dependencies: Object.entries(dependencies).map(([name, specifier]) => ({ name, specifier })),
+    registryPackages,
     directDependencies: lockReports.find((lockfile) => lockfile.directDependencies)?.directDependencies || [],
     versionAudit,
     lockfiles: lockReports,
