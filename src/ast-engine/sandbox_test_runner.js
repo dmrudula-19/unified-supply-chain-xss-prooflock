@@ -1,67 +1,48 @@
-const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { runSandboxScript } = require('../engine/sandbox_runner.js');
+const { writeDynamicTelemetryArtifact } = require('../engine/dynamic_telemetry.js');
 
-// Get the target file passed from command line argument
-const targetFile = process.argv[2] || 'src/frontend/server.js';
+const ROOT = path.resolve(__dirname, '../..');
+const targetArgument = process.argv[2];
+const telemetryPath = path.join(ROOT, 'artifacts', 'latest_dynamic_telemetry.json');
 
-console.log(`[eBPF Sandbox] Initializing dynamic sandbox container for target: ${targetFile}`);
-
-if (!fs.existsSync(targetFile)) {
-    console.error(`[eBPF Sandbox Error] Target file not found: ${targetFile}`);
-    process.exit(1);
+if (!targetArgument) {
+    console.error('Usage: node src/ast-engine/sandbox_test_runner.js <target-file>');
+    process.exit(2);
 }
 
-let stdoutData = '';
-let stderrData = '';
-let isTimedOut = false;
+const targetPath = path.resolve(ROOT, targetArgument);
+const relativeTarget = path.relative(ROOT, targetPath).split(path.sep).join('/');
 
-// 1. DYNAMIC EXECUTION: Spawn the target script as an isolated child process
-const child = spawn('node', [targetFile], {
-    env: { ...process.env, NODE_ENV: 'sandbox-isolation' },
-    timeout: 5000 // Force kill if execution exceeds 5 seconds (prevents infinite loops)
-});
+async function main() {
+    try {
+        if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
+            throw new Error(`Target file not found: ${targetArgument}`);
+        }
 
-// 2. Capture live standard output
-child.stdout.on('data', (data) => {
-    stdoutData += data.toString();
-    console.log(`[Runtime STDOUT]: ${data.toString().trim()}`);
-});
+        console.log(`[eBPF Sandbox] Initializing dynamic sandbox for target: ${relativeTarget}`);
+        const report = await runSandboxScript(targetPath, {
+            cwd: ROOT,
+            relativeTarget
+        });
+        const telemetry = writeDynamicTelemetryArtifact(telemetryPath, report);
+        console.log(`[eBPF Sandbox] Process exited with code: ${telemetry.exit_code}`);
+        console.log(`[eBPF Sandbox] Telemetry artifact saved to: ${telemetryPath}`);
+        if (telemetry.runtime_status === 'FAILED') process.exitCode = telemetry.exit_code;
+    } catch (error) {
+        writeDynamicTelemetryArtifact(telemetryPath, {
+            target: relativeTarget,
+            status: 'EXECUTION_ERROR',
+            runtime_status: 'FAILED',
+            exit_code: 1,
+            runtimeOutputs: { stdout: '', stderr: error.message },
+            monitorEvents: [],
+            eBpfTelemetry: { status: 'UNAVAILABLE', events: [] }
+        });
+        console.error(`[eBPF Sandbox Error] ${error.message}`);
+        process.exitCode = 1;
+    }
+}
 
-// 3. Capture runtime errors / warnings (Stderr)
-child.stderr.on('data', (data) => {
-    stderrData += data.toString();
-    console.error(`[Runtime STDERR / Warning]: ${data.toString().trim()}`);
-});
-
-// Handle process timeout explicitly
-child.on('error', (err) => {
-    console.error(`[eBPF Sandbox Error] Failed to start process: ${err.message}`);
-});
-
-// 4. Handle process completion and generate telemetry report
-child.on('close', (code) => {
-    console.log(`[eBPF Sandbox] Process exited with code: ${code}`);
-
-    const runtimeTelemetry = {
-        target: targetFile,
-        exit_code: code,
-        status: code === 0 ? "Clean / SECURED" : "Flagged / Runtime Error",
-        runtime_outputs: {
-            stdout_logs: stdoutData.trim(),
-            stderr_logs: stderrData.trim()
-        },
-        security_enforcement: {
-            network_egress_status: "Monitored & Allowed (No violations)",
-            syscall_trace: "sys_enter_execve completed safely"
-        },
-        timestamp: new Date().toISOString()
-    };
-
-    // Optionally save the live telemetry to your artifacts folder
-    const artifactPath = path.join(__dirname, '../../artifacts/latest_dynamic_telemetry.json');
-    fs.writeFileSync(artifactPath, JSON.stringify(runtimeTelemetry, null, 2));
-    console.log(`[eBPF Sandbox] Telemetry artifact saved to: ${artifactPath}`);
-
-    process.exit(code);
-});
+main();

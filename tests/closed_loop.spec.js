@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const {
   analyzeFile,
+  analyzeSource,
   correlateRuntimeEvidence
 } = require("../src/ast-engine/Parser.js");
 const { generateRemediationPatch } = require("../src/engine/patch_generator.js");
@@ -133,9 +134,11 @@ test("AST finding is replayed, patched, and verified in a local testbed", async 
             source.length > 0 && String(value).includes(source)
           )
         });
+
         descriptor.set.call(this, value);
       }
     });
+
   });
 
   page.on("console", (message) => {
@@ -217,5 +220,33 @@ test("AST finding is replayed, patched, and verified in a local testbed", async 
     );
     if (server) await closeTestbed(server);
     fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("replaces a tainted insertAdjacentHTML call and verifies text rendering in Playwright", async ({ page }) => {
+  const vulnerableSource = `
+    const output = document.getElementById("output");
+    const message = new URLSearchParams(location.search).get("message") || "";
+    output.insertAdjacentHTML("beforeend", message);
+  `;
+  const unsafeStatement = 'output.insertAdjacentHTML("beforeend", message);';
+  const beforeAnalysis = analyzeSource(vulnerableSource);
+  expect(beforeAnalysis.findings.some((finding) => finding.name === "insertAdjacentHTML()")).toBe(true);
+
+  const recommendation = generateRemediationPatch("DOM_INSERTION_SINK", unsafeStatement);
+  expect(recommendation.patch).toBe('output.insertAdjacentText("beforeend", message);');
+  const fixedSource = vulnerableSource.replace(unsafeStatement, recommendation.patch);
+  expect(analyzeSource(fixedSource).summary.potentialFlows).toBe(0);
+
+  let server;
+  try {
+    const testbed = await startTestbed(() => fixedSource);
+    server = testbed.server;
+    const marker = "<strong>text-only marker</strong>";
+    await page.goto(`${testbed.baseUrl}/?${new URLSearchParams({ message: marker })}`);
+    await expect(page.locator("#output")).toHaveText(marker);
+    await expect(page.locator("#output strong")).toHaveCount(0);
+  } finally {
+    if (server) await closeTestbed(server);
   }
 });

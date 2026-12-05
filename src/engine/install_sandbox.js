@@ -4,12 +4,26 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const semver = require("semver");
+const { scanProject } = require("./pre_exec_screener.js");
 
 const ROOT = path.resolve(__dirname, "../..");
 const DEFAULT_IMAGE = process.env.PROOFLOCK_SANDBOX_IMAGE || "node:22-bookworm-slim";
 const EVENT_PREFIX = "PROOFLOCK_INSTALL_EVENT:";
 const MAX_OUTPUT_BYTES = 500000;
 const DEFAULT_TIMEOUT_MS = 180000;
+const LIFECYCLE_HOOKS = new Set([
+  "preinstall", "install", "postinstall", "prepare", "prepublish",
+  "preprepare", "postprepare"
+]);
+const SUSPICIOUS_HOOK_PATTERNS = [
+  ["remote-fetch", /\b(?:curl|wget|Invoke-WebRequest|certutil)\b/i],
+  ["shell-launch", /(?:^|[\s;&|])(?:sh|bash|dash|powershell|pwsh|cmd(?:\.exe)?)(?:\s|$)/i],
+  ["dynamic-evaluation", /\b(?:eval|Function)\s*\(/],
+  ["child-process", /\b(?:exec|execSync|execFile|spawn|spawnSync|fork)\s*\(/],
+  ["network-api", /\b(?:fetch|https?\.request|net\.connect|Socket\.connect)\b/i],
+  ["encoded-execution", /\b(?:atob|fromCharCode)\s*\(|Buffer\.from\s*\([^,]+,\s*["']base64["']\)/i],
+  ["sensitive-path", /(?:\.ssh|\/etc\/(?:passwd|shadow)|docker\.sock|authorized_keys)/i]
+];
 
 function isolationArgs(network) {
   const uid = typeof process.getuid === "function" ? process.getuid() : 1000;
@@ -68,8 +82,15 @@ function buildDockerArgs(workspace, monitorPath, lockType, stage, options = {}) 
   if (stage === "lifecycle") {
     args.push(
       "-v", `${monitorPath}:/opt/prooflock/install_monitor.cjs:ro`,
-      "-e", "NODE_OPTIONS=--require=/opt/prooflock/install_monitor.cjs"
+      "-e", "NODE_OPTIONS=--require=/opt/prooflock/install_monitor.cjs",
+      "-e", "PROOFLOCK_NETWORK_ENFORCED=true",
+      "-e", "PROOFLOCK_CANARY_MODE=true",
+      "-e", "PROOFLOCK_CANARY_AWS_KEY=PROOFLOCK_CANARY_AWS_VALUE_7F91",
+      "-e", "NPM_TOKEN=PROOFLOCK_CANARY_NPM_TOKEN_4C82"
     );
+    for (const mount of options.canaryMounts || []) {
+      args.push("-v", `${mount.host}:${mount.target}:ro`);
+    }
   }
   args.push(image, ...command);
   return args;
@@ -164,11 +185,112 @@ function createProcessSampler(dockerPath, containerName) {
 function parseLifecycleEvents(output) {
   return output.split(/\r?\n/)
     .filter((line) => /^\s*>\s+.+\s+(preinstall|install|postinstall|prepare|prepublish|preprepare|postprepare)\s*$/i.test(line))
-    .map((line) => ({
-      timestamp: new Date().toISOString(),
-      type: "lifecycle-script",
-      description: line.trim().slice(0, 1000)
-    }));
+    .map((line) => {
+      const description = line.trim();
+      return {
+        timestamp: new Date().toISOString(),
+        type: "lifecycle-script",
+        descriptionLength: description.length,
+        descriptionSha256: crypto.createHash("sha256").update(description, "utf8").digest("hex")
+      };
+    });
+}
+
+function referencedNodeScripts(command) {
+  const match = command.match(/(?:^|\s)node(?:\.exe)?\s+(?:--[^\s]+\s+)*["']?([^"';&|]+\.[cm]?js)["']?(?:\s|$)/i);
+  return match ? [match[1].trim()] : [];
+}
+
+function scanHookText(text) {
+  return SUSPICIOUS_HOOK_PATTERNS
+    .filter(([, pattern]) => pattern.test(text))
+    .map(([signal]) => signal);
+}
+
+function inspectInstalledLifecycleHooks(workspace) {
+  const root = path.resolve(workspace);
+  const rootManifest = path.join(root, "package.json");
+  const manifests = [];
+  const structuralFindings = [];
+  if (fs.existsSync(rootManifest)) {
+    if (fs.lstatSync(rootManifest).isSymbolicLink()) {
+      structuralFindings.push({
+        package: ".",
+        status: "QUARANTINED",
+        signals: ["symlinked-manifest"]
+      });
+    } else {
+      manifests.push({ directory: root, manifestPath: rootManifest });
+    }
+  }
+  const directories = [root];
+  while (directories.length) {
+    const directory = directories.pop();
+    const entries = fs.readdirSync(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name === ".bin") continue;
+      const childPath = path.join(directory, entry.name);
+      directories.push(childPath);
+      if (entry.name === "node_modules") continue;
+      const manifestPath = path.join(childPath, "package.json");
+      if (fs.existsSync(manifestPath)) {
+        if (fs.lstatSync(manifestPath).isSymbolicLink()) {
+          structuralFindings.push({
+            package: path.relative(root, childPath),
+            status: "QUARANTINED",
+            signals: ["symlinked-manifest"]
+          });
+        } else {
+          manifests.push({ directory: childPath, manifestPath });
+        }
+      }
+    }
+  }
+
+  const hooks = [];
+  const findings = [...structuralFindings];
+  for (const { directory, manifestPath } of manifests) {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    for (const [hook, command] of Object.entries(manifest.scripts || {})) {
+      if (!LIFECYCLE_HOOKS.has(hook) || typeof command !== "string") continue;
+      const signals = scanHookText(command);
+      const scripts = referencedNodeScripts(command);
+      for (const script of scripts) {
+        const scriptPath = path.resolve(directory, script);
+        const relative = path.relative(directory, scriptPath);
+        if (!relative || relative === ".." ||
+            relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+          signals.push("script-path-outside-package");
+          continue;
+        }
+        if (fs.existsSync(scriptPath)) {
+          const scriptStat = fs.lstatSync(scriptPath);
+          if (scriptStat.isSymbolicLink()) {
+            signals.push("script-symlink");
+          } else if (scriptStat.isFile()) {
+            signals.push(...scanHookText(fs.readFileSync(scriptPath, "utf8")));
+          }
+        }
+      }
+      const record = {
+        package: manifest.name || path.relative(root, directory),
+        version: manifest.version || null,
+        hook,
+        commandLength: command.length,
+        commandSha256: crypto.createHash("sha256").update(command, "utf8").digest("hex"),
+        signals: [...new Set(signals)],
+        status: signals.length ? "QUARANTINED" : "CLEARED"
+      };
+      hooks.push(record);
+      if (record.signals.length) findings.push(record);
+    }
+  }
+
+  return {
+    status: findings.length ? "QUARANTINED" : "CLEARED",
+    hooks,
+    findings
+  };
 }
 
 function findProjectLock(projectDirectory, manifest) {
@@ -198,6 +320,19 @@ async function runProjectInstallSandbox(projectDirectory, options = {}) {
   const manifestPath = path.join(projectRoot, "package.json");
   if (!fs.existsSync(manifestPath)) throw new Error(`package.json not found in ${projectRoot}.`);
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const preExec = scanProject(projectRoot, { includePersistence: false });
+  if (preExec.status === "QUARANTINE") {
+    return {
+      project: manifest.name || path.basename(projectRoot),
+      status: "PRE_EXEC_QUARANTINED",
+      startedAt: new Date().toISOString(),
+      finishedAt: new Date().toISOString(),
+      preExec,
+      preparation: null,
+      lifecycleExecution: null,
+      cleanupCompleted: true
+    };
+  }
   const lock = findProjectLock(projectRoot, manifest);
   const pnpmVersion = options.pnpmVersion ||
     (manifest.packageManager?.startsWith("pnpm@") ? manifest.packageManager.slice(5) : "9.15.9");
@@ -211,6 +346,13 @@ async function runProjectInstallSandbox(projectDirectory, options = {}) {
   fs.chmodSync(workspace, 0o777);
   fs.copyFileSync(manifestPath, path.join(workspace, "package.json"));
   fs.copyFileSync(path.join(projectRoot, lock.file), path.join(workspace, lock.file));
+  const canaryDirectory = path.join(tempDirectory, "canary");
+  fs.mkdirSync(canaryDirectory);
+  fs.writeFileSync(path.join(canaryDirectory, ".env"), "PROOFLOCK_CANARY_AWS_KEY=PROOFLOCK_CANARY_AWS_VALUE_7F91\n");
+  fs.writeFileSync(path.join(canaryDirectory, ".npmrc"), "//registry.npmjs.org/:_authToken=PROOFLOCK_CANARY_NPM_TOKEN_4C82\n");
+  const canaryMounts = [
+    { host: canaryDirectory, target: "/tmp/canary" }
+  ];
   const monitorPath = options.monitorPath || path.join(ROOT, "src", "engine", "install_monitor.cjs");
   const startedAt = new Date();
   const prepareArgs = buildDockerArgs(workspace, monitorPath, lock.type, "prepare", { image, pnpmVersion });
@@ -232,7 +374,51 @@ async function runProjectInstallSandbox(projectDirectory, options = {}) {
     };
   }
 
-  const lifecycleArgs = buildDockerArgs(workspace, monitorPath, lock.type, "lifecycle", { image, pnpmVersion });
+  const installedPreExec = scanProject(workspace, { includePersistence: true });
+  if (installedPreExec.status === "QUARANTINE") {
+    fs.rmSync(tempDirectory, { recursive: true, force: true });
+    return {
+      project: manifest.name || path.basename(projectRoot),
+      lockfile: lock.file,
+      packageManager: lock.type,
+      status: "PRE_EXEC_QUARANTINED",
+      startedAt: startedAt.toISOString(),
+      finishedAt: new Date().toISOString(),
+      preparation: { ...prepareStage, containerName: prepareContainerName },
+      lifecycleExecution: null,
+      preExec: installedPreExec,
+      cleanupCompleted: true
+    };
+  }
+
+  let hookInspection;
+  try {
+    hookInspection = inspectInstalledLifecycleHooks(workspace);
+  } catch (error) {
+    fs.rmSync(tempDirectory, { recursive: true, force: true });
+    throw error;
+  }
+  if (hookInspection.findings.length) {
+    fs.rmSync(tempDirectory, { recursive: true, force: true });
+    return {
+      project: manifest.name || path.basename(projectRoot),
+      lockfile: lock.file,
+      packageManager: lock.type,
+      status: "LIFECYCLE_QUARANTINED",
+      startedAt: startedAt.toISOString(),
+      finishedAt: new Date().toISOString(),
+      preparation: { ...prepareStage, containerName: prepareContainerName },
+      lifecycleExecution: null,
+      lifecycleHookInspection: hookInspection,
+      cleanupCompleted: true
+    };
+  }
+
+  const lifecycleArgs = buildDockerArgs(workspace, monitorPath, lock.type, "lifecycle", {
+    image,
+    pnpmVersion,
+    canaryMounts
+  });
   const lifecycleContainerName = lifecycleArgs[lifecycleArgs.indexOf("--name") + 1];
   const processSampler = createProcessSampler(dockerPath, lifecycleContainerName);
   const lifecycleStage = await runCommand(dockerPath, lifecycleArgs, { timeoutMs });
@@ -253,6 +439,7 @@ async function runProjectInstallSandbox(projectDirectory, options = {}) {
     durationMs: finishedAt.getTime() - startedAt.getTime(),
     preparation: { ...prepareStage, containerName: prepareContainerName },
     lifecycleExecution: { ...lifecycleStage, containerName: lifecycleContainerName },
+    lifecycleHookInspection: hookInspection,
     lifecycleEvents: parseLifecycleEvents(output),
     monitorEvents: parseMonitorEvents(output),
     processMonitoring,
@@ -279,5 +466,6 @@ module.exports = {
   findProjectLock,
   buildDockerArgs,
   managerCommands,
-  parseMonitorEvents
+  parseMonitorEvents,
+  inspectInstalledLifecycleHooks
 };

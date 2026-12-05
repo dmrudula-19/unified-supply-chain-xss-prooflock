@@ -7,10 +7,11 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "playwright test tests/regression_test.spec.js tests/frontend_artifacts.spec.js tests/closed_loop.spec.js tests/sandbox.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/benchmark_metrics.spec.js tests/benchmark_integrity.spec.js tests/supply_chain.spec.js tests/reachability.spec.js",
+    "test": "playwright test tests/regression_test.spec.js tests/frontend_artifacts.spec.js tests/closed_loop.spec.js tests/sandbox.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/benchmark_metrics.spec.js tests/benchmark_integrity.spec.js tests/supply_chain.spec.js tests/reachability.spec.js tests/literal_sanitizer.spec.js tests/runtime_drift.spec.js",
     "benchmark": "node src/benchmark/run_benchmarks.js",
     "verify:benchmark": "node src/benchmark/verify_integrity.js",
-    "supply-chain": "node src/engine/supply_chain_pipeline.js"
+    "supply-chain": "node src/engine/supply_chain_pipeline.js",
+    "inspect:review-text": "node src/ast-engine/untrusted_text_sanitizer.js"
   },
   "repository": {
     "type": "git",

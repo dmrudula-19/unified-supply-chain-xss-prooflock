@@ -1,20 +1,55 @@
 {
-  "target": "src/ast-engine/clean_test.js",
-  "mode": "isolated-child-process",
-  "status": "COMPLETED",
-  "exitCode": 0,
+  "target": "src/ast-engine/fixtures/advanced_taint_sample.js",
+  "mode": "bounded-child-process",
+  "status": "RUNTIME_ERROR",
+  "exitCode": 1,
+  "runtime_status": "FAILED",
   "timedOut": false,
   "signal": null,
-  "startedAt": "2026-11-28T07:56:50.925Z",
-  "finishedAt": "2026-11-28T07:56:51.015Z",
-  "durationMs": 90,
+  "startedAt": "2026-12-05T05:36:04.286Z",
+  "finishedAt": "2026-12-05T05:36:04.458Z",
+  "durationMs": 172,
   "runtimeOutputs": {
     "stdout": "",
-    "stderr": ""
+    "stderr": "PROOFLOCK_INSTALL_EVENT:{\"timestamp\":\"2026-12-05T05:36:04.431Z\",\"type\":\"monitor-ready\",\"networkEnforcedExternally\":false,\"sensitivePathMonitoring\":\"Node.js filesystem API calls only; sensitive paths and canary files are blocked and reported\",\"processMonitoring\":\"Node.js child_process API calls plus Docker process snapshots\"}\nC:\\Users\\Admin\\unified-supply-chain-xss-prooflock\\src\\ast-engine\\fixtures\\advanced_taint_sample.js:6\r\nconst userInput = location.search;\r\n                  ^\r\n\r\nReferenceError: location is not defined\r\n    at Object.<anonymous> (C:\\Users\\Admin\\unified-supply-chain-xss-prooflock\\src\\ast-engine\\fixtures\\advanced_taint_sample.js:6:19)\r\n    at Module._compile (node:internal/modules/cjs/loader:1761:14)\r\n    at Object..js (node:internal/modules/cjs/loader:1893:10)\r\n    at Module.load (node:internal/modules/cjs/loader:1481:32)\r\n    at Module._load (node:internal/modules/cjs/loader:1300:12)\r\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\r\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\r\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\r\n    at node:internal/main/run_main_module:33:47\r\n\r\nNode.js v24.12.0"
   },
+  "expectedCapabilities": {
+    "expected": [],
+    "evidence": []
+  },
+  "monitorEvents": [
+    {
+      "timestamp": "2026-12-05T05:36:04.431Z",
+      "type": "monitor-ready",
+      "networkEnforcedExternally": false,
+      "sensitivePathMonitoring": "Node.js filesystem API calls only; sensitive paths and canary files are blocked and reported",
+      "processMonitoring": "Node.js child_process API calls plus Docker process snapshots"
+    }
+  ],
+  "capabilityDrift": {
+    "status": "UNVERIFIED",
+    "expected": [],
+    "observed": [],
+    "unexpected": [],
+    "observerStatus": "UNAVAILABLE"
+  },
+  "eBpfTelemetry": {
+    "status": "UNAVAILABLE",
+    "reason": "eBPF syscall collection requires a Linux host.",
+    "events": []
+  },
+  "syscall_trace_status": "UNAVAILABLE",
   "securityEnforcement": {
-    "networkPolicy": "Application-level isolation only; no OS/container network enforcement",
+    "networkPolicy": "No OS/container network enforcement for this child-process runner",
     "processTimeoutMs": 5000
   },
-  "timestamp": "2026-11-28T07:56:51.016Z"
+  "exit_code": 1,
+  "updated": "2026-12-05T05:36:04.461Z",
+  "network_egress": [],
+  "network_egress_status": "Observed by the Node.js API monitor; native and non-Node traffic may be unobserved.",
+  "syscall_trace": [],
+  "canary_hits": 0,
+  "canary_evidence": [],
+  "timestamp": "2026-12-05T05:36:04.461Z",
+  "updatedAt": "2026-12-05T05:36:04.461Z"
 }

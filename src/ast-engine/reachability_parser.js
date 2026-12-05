@@ -5,6 +5,6 @@ module.exports = analyzer;
 
 if (require.main === module) {
   const filePath = process.argv[2] ||
-    path.join(__dirname, "reachability_sample.js");
+    path.join(__dirname, "fixtures", "reachability_sample.js");
   analyzer.printAnalysis(filePath);
 }

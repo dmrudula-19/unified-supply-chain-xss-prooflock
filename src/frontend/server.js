@@ -3,7 +3,10 @@ const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
 const { analyzeFile } = require("../ast-engine/Parser.js");
+const { inspectFile } = require("../ast-engine/untrusted_text_sanitizer.js");
 const { runSandboxScript } = require("../engine/sandbox_runner.js");
+const { createDynamicTelemetryRecord, writeDynamicTelemetryArtifact } = require("../engine/dynamic_telemetry.js");
+const { runSupplyChainPipeline, writeSupplyChainDynamicTelemetry } = require("../engine/supply_chain_pipeline.js");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,6 +27,8 @@ const ARTIFACT_DIRS = [
 ];
 
 let activeTestRun = null;
+let activeSupplyChainRun = false;
+let latestSupplyChainError = null;
 
 app.use(express.json({ limit: "32kb" }));
 app.use(express.static(FRONTEND_DIR));
@@ -38,15 +43,54 @@ function readJson(filePath) {
 }
 
 function listAstTargets() {
-  return fs.readdirSync(AST_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(?:js|jsx|ts|tsx)$/i.test(entry.name))
-    .map((entry) => `src/ast-engine/${entry.name}`)
-    .sort();
+  const collectTargets = (directory) => fs.readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) return collectTargets(entryPath);
+      if (
+        !entry.isFile() ||
+        /_backup\.js$/i.test(entry.name) ||
+        !/\.(?:js|jsx|ts|tsx)$/i.test(entry.name)
+      ) {
+        return [];
+      }
+      return [path.relative(ROOT, entryPath).split(path.sep).join("/")];
+    });
+
+  return collectTargets(AST_DIR).sort();
 }
 
 function listSandboxTargets() {
   return listAstTargets().filter((target) => target.endsWith(".js"));
 }
+
+function listSupplyChainTargets() {
+  const targets = [];
+  const lockfiles = ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml"];
+  const addTarget = (directory) => {
+    if (!fs.existsSync(path.join(directory, "package.json")) ||
+        !lockfiles.some((name) => fs.existsSync(path.join(directory, name)))) return;
+    const relativePath = path.relative(ROOT, directory).split(path.sep).join("/") || ".";
+    targets.push({
+      path: relativePath,
+      name: relativePath === "." ? "Repository root" : relativePath
+    });
+  };
+  const visit = (directory, depth) => {
+    addTarget(directory);
+    if (depth >= 6) return;
+    fs.readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !["node_modules", ".git"].includes(entry.name))
+      .forEach((entry) => visit(path.join(directory, entry.name), depth + 1));
+  };
+
+  addTarget(ROOT);
+  const testsDirectory = path.join(ROOT, "tests");
+  if (fs.existsSync(testsDirectory)) visit(testsDirectory, 0);
+  return targets.sort((left, right) => left.path.localeCompare(right.path));
+}
+
+const SUPPLY_CHAIN_TARGETS = listSupplyChainTargets();
 
 function summarizeLegacyAst(output) {
   const match = (label) => {
@@ -106,7 +150,10 @@ function getLatestAstRun() {
     status: summary ? describeAstStatus(summary) : "Analysis report available",
     summary,
     sources: analysis ? analysis.sources : [],
-    sinks: analysis ? analysis.sinks : []
+    sinks: analysis ? analysis.sinks : [],
+    sideEffects: analysis ? (analysis.side_effects || []) : [],
+    exportedApi: analysis ? (analysis.exported_api || []) : [],
+    textInspection: artifact.textInspection || null
   };
 }
 
@@ -154,6 +201,23 @@ function readLatestTestRun() {
   };
 }
 
+function readSupplyChainLatest() {
+  const stage1 = readJson(path.join(ARTIFACT_DIR, "stage1_telemetry.json"));
+  const stage2 = readJson(path.join(ARTIFACT_DIR, "stage2_telemetry.json"));
+  const stage3 = readJson(path.join(ARTIFACT_DIR, "stage3_telemetry.json"));
+  const stage4 = readJson(path.join(ARTIFACT_DIR, "stage4_telemetry.json"));
+  const finalReport = readJson(path.join(ARTIFACT_DIR, "final_report.json"));
+  if (!stage1 && !stage2 && !stage3 && !stage4 && !finalReport) return null;
+  return {
+    preExec: stage1?.preExec || null,
+    stage1,
+    stage2,
+    stage3,
+    stage4,
+    finalReport
+  };
+}
+
 app.get("/api/dashboard", (req, res, next) => {
   try {
     const telemetry = readJson(TELEMETRY_FILE);
@@ -168,6 +232,10 @@ app.get("/api/dashboard", (req, res, next) => {
         targets: listAstTargets(),
         latest: getLatestAstRun()
       },
+      supplyChain: readSupplyChainLatest(),
+      supplyChainTargets: SUPPLY_CHAIN_TARGETS,
+      supplyChainRunning: activeSupplyChainRun,
+      supplyChainError: latestSupplyChainError,
       tests: {
         running: Boolean(activeTestRun),
         latest: readLatestTestRun()
@@ -198,13 +266,15 @@ app.post("/api/ast/analyze", (req, res, next) => {
 
   try {
     const analysis = analyzeFile(targetPath);
+    const textInspection = inspectFile(targetPath);
     const timestamp = new Date().toISOString();
     const artifactName = `AST_Run_${Date.now()}.json`;
     const report = {
       target: path.relative(ROOT, targetPath).split(path.sep).join("/"),
       timestamp,
       status: describeAstStatus(analysis.summary),
-      analysis
+      analysis,
+      textInspection
     };
 
     fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
@@ -240,24 +310,109 @@ app.post("/api/sandbox/run", async (req, res, next) => {
     });
     const timestamp = new Date();
     const artifactName = `Sandbox_Run_${timestamp.getTime()}.json`;
+    const telemetry = createDynamicTelemetryRecord(report);
 
     fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
     fs.mkdirSync(TELEMETRY_DIR, { recursive: true });
     fs.writeFileSync(
       path.join(ARTIFACT_DIR, artifactName),
-      JSON.stringify(report, null, 2)
+      `${JSON.stringify(telemetry, null, 2)}\n`
     );
-    fs.writeFileSync(
-      TELEMETRY_FILE,
-      JSON.stringify({ ...report, timestamp: timestamp.toISOString() }, null, 2)
-    );
+    writeDynamicTelemetryArtifact(TELEMETRY_FILE, telemetry);
 
     return res.json({
-      ...report,
+      ...telemetry,
       artifact: `artifacts/${artifactName}`
     });
   } catch (error) {
+    const failedTelemetry = {
+      target: relativeTarget,
+      status: "EXECUTION_ERROR",
+      runtime_status: "FAILED",
+      exit_code: 1,
+      exitCode: 1,
+      runtimeOutputs: { stdout: "", stderr: error.message },
+      monitorEvents: [],
+      eBpfTelemetry: { status: "UNAVAILABLE", events: [] },
+      network_egress: [],
+      syscall_trace: [],
+      syscall_trace_status: "UNAVAILABLE",
+      canary_hits: 0,
+      canary_evidence: []
+    };
+    writeDynamicTelemetryArtifact(TELEMETRY_FILE, failedTelemetry);
     return next(error);
+  }
+});
+
+app.post("/api/supply-chain/run", async (req, res) => {
+  if (activeSupplyChainRun) {
+    return res.status(409).json({ error: "The supply-chain pipeline is already running." });
+  }
+  const { project } = req.body || {};
+  const selectedProject = SUPPLY_CHAIN_TARGETS.find((target) => target.path === project);
+  if (!selectedProject) {
+    return res.status(400).json({ error: "Select an available project with a manifest and lockfile." });
+  }
+
+  const projectDirectory = path.resolve(ROOT, selectedProject.path);
+  activeSupplyChainRun = true;
+  latestSupplyChainError = null;
+  try {
+    const result = await runSupplyChainPipeline({ projectDirectory });
+    const telemetry = writeSupplyChainDynamicTelemetry(result);
+    const artifactName = `SupplyChain_Run_${Date.now()}.json`;
+    fs.writeFileSync(
+      path.join(ARTIFACT_DIR, artifactName),
+      `${JSON.stringify({
+        project: selectedProject.path,
+        runId: result.finalReport.runId,
+        status: result.finalReport.status,
+        stage1: result.stage1,
+        stage2: result.stage2,
+        stage3: result.stage3,
+        stage4: result.stage4,
+        finalReport: result.finalReport
+      }, null, 2)}\n`
+    );
+    return res.json({
+      project: selectedProject.path,
+      runId: result.finalReport.runId,
+      status: result.finalReport.status,
+      telemetry,
+      artifact: `artifacts/${artifactName}`
+    });
+  } catch (error) {
+    latestSupplyChainError = error.message;
+    const timestamp = new Date().toISOString();
+    const failure = {
+      project: selectedProject.path,
+      status: "PIPELINE_ERROR",
+      error: error.message,
+      timestamp
+    };
+    fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
+    fs.writeFileSync(
+      path.join(ARTIFACT_DIR, `SupplyChain_Run_error_${Date.now()}.json`),
+      `${JSON.stringify(failure, null, 2)}\n`
+    );
+    writeDynamicTelemetryArtifact(TELEMETRY_FILE, {
+      target: "src/engine/supply_chain_pipeline.js",
+      project: selectedProject.path,
+      status: "PIPELINE_ERROR",
+      runtime_status: "FAILED",
+      exit_code: 1,
+      runtimeOutputs: { stdout: "", stderr: error.message },
+      network_egress: [],
+      syscall_trace: [],
+      syscall_trace_status: "UNAVAILABLE",
+      canary_hits: 0,
+      canary_evidence: []
+    });
+    console.error("Supply-chain pipeline API failed:", error.message);
+    return res.status(500).json({ error: `Supply-chain pipeline failed: ${error.message}` });
+  } finally {
+    activeSupplyChainRun = false;
   }
 });
 
@@ -280,6 +435,8 @@ app.post("/api/tests/run", (req, res) => {
     "tests/xss_vectors.spec.js",
     "tests/sandbox.spec.js",
     "tests/reachability.spec.js",
+    "tests/literal_sanitizer.spec.js",
+    "tests/runtime_drift.spec.js",
     "--reporter=json"
   ], {
     cwd: ROOT,
@@ -322,7 +479,7 @@ app.post("/api/tests/run", (req, res) => {
     const stats = report && report.stats ? report.stats : {};
     const result = {
       status: spawnError || timedOut ? "error" : (exitCode === 0 ? "passed" : "failed"),
-      command: "playwright test tests/regression_test.spec.js tests/frontend_artifacts.spec.js tests/closed_loop.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/sandbox.spec.js tests/reachability.spec.js --reporter=json",
+      command: "playwright test tests/regression_test.spec.js tests/frontend_artifacts.spec.js tests/closed_loop.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/sandbox.spec.js tests/reachability.spec.js tests/literal_sanitizer.spec.js tests/runtime_drift.spec.js --reporter=json",
       startedAt,
       finishedAt: new Date().toISOString(),
       exitCode: exitCode === null ? 1 : exitCode,

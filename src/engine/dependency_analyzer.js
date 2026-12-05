@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const semver = require("semver");
 const YAML = require("yaml");
+const { scanProject } = require("./pre_exec_screener.js");
 
 const LOCKFILES = [
   { name: "pnpm-lock.yaml", type: "pnpm" },
@@ -278,6 +279,11 @@ function analyzeProject(projectDirectory) {
       type,
       lockfileVersion: parsed.lockfileVersion,
       packageCount: parsed.packages.length,
+      dependencyGraph: parsed.packages.map(({ name, version, packagePath }) => ({
+        name,
+        version,
+        packagePath
+      })),
       registryPackages,
       directDependencies: resolveDirectDependencies(dependencies, parsed),
       findings: findLockfileFindings(parsed, dependencies, type)
@@ -307,18 +313,26 @@ function analyzeProject(projectDirectory) {
   const registryPackages = [...new Set(lockReports.flatMap((lockfile) =>
     (lockfile.registryPackages || []).map((pkg) => pkg.name)
   ))].sort();
+  const dependencyGraph = lockReports.flatMap((lockfile) => lockfile.dependencyGraph || []);
   const versionAudit = auditVersionSpecifiers(dependencies);
+  const preExec = scanProject(projectDirectory, { includePersistence: false });
+  const findingsWithPreExec = [
+    ...findings,
+    ...preExec.findings.map((finding) => ({ ...finding, source: "pre-exec-screener" }))
+  ];
   return {
-    status: findings.some((finding) => finding.severity === "HIGH") ? "RISK_FOUND" : "AUDITED",
+    status: findingsWithPreExec.some((finding) => finding.severity === "HIGH") ? "RISK_FOUND" : "AUDITED",
     projectName: manifest.name || path.basename(projectDirectory),
     auditTimestamp: new Date().toISOString(),
     totalDependencies: Object.keys(dependencies).length,
     dependencies: Object.entries(dependencies).map(([name, specifier]) => ({ name, specifier })),
     registryPackages,
+    dependencyGraph,
     directDependencies: lockReports.find((lockfile) => lockfile.directDependencies)?.directDependencies || [],
     versionAudit,
     lockfiles: lockReports,
-    findings
+    findings: findingsWithPreExec,
+    preExec
   };
 }
 

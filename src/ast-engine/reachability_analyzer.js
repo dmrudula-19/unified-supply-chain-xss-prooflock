@@ -87,6 +87,8 @@ function analyzeSource(code, options = {}) {
   const returnFlows = new Map();
   const entrypoints = [];
   const functionRecords = [];
+  const exportedApi = [];
+  const sideEffects = [];
 
   function recordForPath(functionPath) {
     return functionPath ? recordsByNode.get(functionPath.node) || null : null;
@@ -96,6 +98,22 @@ function analyzeSource(code, options = {}) {
     if (!record) return;
     if (!entrypoints.some((entry) => entry.record === record && entry.reason === reason)) {
       entrypoints.push({ record, reason, line });
+    }
+  }
+
+  function addExportedApi(name, kind, line) {
+    if (!name) return;
+    if (!exportedApi.some((item) => item.name === name && item.kind === kind)) {
+      exportedApi.push({ name, kind, line });
+    }
+  }
+
+  function addSideEffect(kind, operation, node, detail) {
+    if (!node?.loc) return;
+    const line = node.loc.start.line;
+    if (!sideEffects.some((item) =>
+      item.kind === kind && item.operation === operation && item.line === line)) {
+      sideEffects.push({ kind, operation, line, detail: detail || null });
     }
   }
 
@@ -271,17 +289,30 @@ function analyzeSource(code, options = {}) {
     ExportNamedDeclaration(path) {
       const declaration = path.get("declaration");
       if (declaration.isFunctionDeclaration()) {
+        addExportedApi(declaration.node.id?.name, "named-export", declaration.node.loc?.start.line || null);
         addEntrypoint(recordsByNode.get(declaration.node), "export", path.node.loc?.start.line || null);
       } else if (declaration.isVariableDeclaration()) {
         for (const item of declaration.get("declarations")) {
           if (!item.get("id").isIdentifier()) continue;
+          addExportedApi(item.node.id.name, "named-export", item.node.loc?.start.line || null);
           const binding = item.scope.getBinding(item.node.id.name);
           addEntrypoint(recordsByBinding.get(binding), "export", path.node.loc?.start.line || null);
+        }
+      } else {
+        for (const specifier of path.get("specifiers")) {
+          if (!specifier.isExportSpecifier()) continue;
+          addExportedApi(specifier.node.exported.name || specifier.node.exported.value,
+            "named-export", specifier.node.loc?.start.line || null);
         }
       }
     },
     ExportDefaultDeclaration(path) {
       const declaration = path.get("declaration");
+      addExportedApi(
+        declaration.isIdentifier() ? declaration.node.name : "default",
+        "default-export",
+        declaration.node.loc?.start.line || null
+      );
       const record = recordsByNode.get(declaration.node) ||
         (declaration.isIdentifier()
           ? recordsByBinding.get(declaration.scope.getBinding(declaration.node.name))
@@ -298,10 +329,92 @@ function analyzeSource(code, options = {}) {
       const isNamedExport = left.object.name === "exports";
       if (!isModuleExport && !isNamedExport) return;
       const right = path.get("right");
+      if (isModuleExport) {
+        addExportedApi(right.isIdentifier() ? right.node.name : "<module.exports>", "commonjs-export", path.node.loc?.start.line || null);
+      } else if (isNamedExport && left.property) {
+        addExportedApi(propertyName(left) || "<exports>", "named-commonjs-export", path.node.loc?.start.line || null);
+      }
       const record = right.isIdentifier()
         ? recordsByBinding.get(right.scope.getBinding(right.node.name))
         : recordsByNode.get(right.node);
       addEntrypoint(record, "commonjs-export", path.node.loc?.start.line || null);
+    }
+  });
+
+  const filesystemBindings = new Set(["fs", "fsp", "promises"]);
+  const processBindings = new Set(["child_process", "childProcess", "cp"]);
+  traverse(ast, {
+    ImportDeclaration(path) {
+      if (!path.getFunctionParent()) {
+        const moduleName = path.node.source.value.replace(/^node:/, "");
+        for (const specifier of path.get("specifiers")) {
+          const localName = specifier.node.local.name;
+          if (["fs", "fs/promises"].includes(moduleName)) filesystemBindings.add(localName);
+          if (["child_process"].includes(moduleName)) processBindings.add(localName);
+        }
+      }
+    },
+    VariableDeclarator(path) {
+      if (path.getFunctionParent()) return;
+      const init = path.get("init");
+      if (!init?.isCallExpression() || !init.get("callee").isIdentifier({ name: "require" })) return;
+      const argument = init.get("arguments")[0];
+      if (!argument?.isStringLiteral()) return;
+      const moduleName = argument.node.value.replace(/^node:/, "");
+      if (!path.get("id").isIdentifier() || !["fs", "fs/promises", "child_process"].includes(moduleName)) return;
+      if (["fs", "fs/promises"].includes(moduleName)) filesystemBindings.add(path.node.id.name);
+      if (moduleName === "child_process") processBindings.add(path.node.id.name);
+    },
+    MemberExpression(path) {
+      if (path.getFunctionParent()) return;
+      const name = propertyName(path.node);
+      if (path.node.object.type === "Identifier" &&
+          path.node.object.name === "process" && name === "env") {
+        addSideEffect("environment", "process.env read", path.node, "top-level environment access");
+      }
+      if (filesystemBindings.has(path.node.object?.name) ||
+          (path.node.object.type === "Identifier" && path.node.object.name === "process")) {
+        if (["readFile", "readFileSync", "writeFile", "writeFileSync", "open", "openSync",
+             "stat", "statSync", "unlink", "unlinkSync", "rm", "rmSync"].includes(name)) {
+          addSideEffect("filesystem", `${name}()`, path.node, "top-level filesystem operation");
+        }
+      }
+    },
+    CallExpression(path) {
+      if (path.getFunctionParent()) return;
+      const callee = path.node.callee;
+      if (callee.type === "Identifier") {
+        if (["readFile", "readFileSync", "writeFile", "writeFileSync", "open", "openSync",
+             "stat", "statSync", "unlink", "unlinkSync", "rm", "rmSync"].includes(callee.name)) {
+          addSideEffect("filesystem", `${callee.name}()`, path.node, "top-level filesystem operation");
+        }
+        if (["exec", "execSync", "execFile", "execFileSync", "spawn", "spawnSync", "fork"].includes(callee.name)) {
+          addSideEffect("child_process", `${callee.name}()`, path.node, "top-level child process invocation");
+        }
+      }
+      if (callee.type === "MemberExpression") {
+        const objectName = callee.object.type === "Identifier" ? callee.object.name : null;
+        const operation = propertyName(callee);
+        if (callee.object.type === "CallExpression" &&
+            callee.object.callee.type === "Identifier" &&
+            callee.object.callee.name === "require") {
+          const argument = callee.object.arguments[0];
+          const required = argument?.type === "StringLiteral" ? argument.value.replace(/^node:/, "") : null;
+          if (required === "child_process" &&
+              ["exec", "execSync", "execFile", "execFileSync", "spawn", "spawnSync", "fork"].includes(operation)) {
+            addSideEffect("child_process", `${operation}()`, path.node, "top-level child process invocation");
+          }
+        }
+        if (filesystemBindings.has(objectName) &&
+            ["readFile", "readFileSync", "writeFile", "writeFileSync", "open", "openSync",
+             "stat", "statSync", "unlink", "unlinkSync", "rm", "rmSync"].includes(operation)) {
+          addSideEffect("filesystem", `${operation}()`, path.node, "top-level filesystem operation");
+        }
+        if (processBindings.has(objectName) &&
+            ["exec", "execSync", "execFile", "execFileSync", "spawn", "spawnSync", "fork"].includes(operation)) {
+          addSideEffect("child_process", `${operation}()`, path.node, "top-level child process invocation");
+        }
+      }
     }
   });
 
@@ -463,7 +576,52 @@ function analyzeSource(code, options = {}) {
         propertyName(callee) === "write"
       ) {
         for (const argument of path.get("arguments")) addSink(path, "document.write()", argument);
+      } else if (callee.type === "MemberExpression" &&
+          propertyName(callee) === "insertAdjacentHTML") {
+        const argument = path.get("arguments")[1];
+        if (argument) addSink(path, "insertAdjacentHTML()", argument);
+      } else if (callee.type === "MemberExpression" &&
+          propertyName(callee) === "setAttribute") {
+        const [name, value] = path.get("arguments");
+        const attribute = name?.node.type === "StringLiteral" ? name.node.value.toLowerCase() : "";
+        if (value && (/^on[a-z]+$/.test(attribute) || attribute === "srcdoc")) {
+          addSink(path, `setAttribute(${attribute})`, value);
+        }
+      } else if (callee.type === "Identifier" && callee.name === "Function") {
+        const argumentsList = path.get("arguments");
+        const body = argumentsList[argumentsList.length - 1];
+        if (body) addSink(path, "Function()", body);
+      } else if (
+        (callee.type === "Identifier" && ["setTimeout", "setInterval"].includes(callee.name)) ||
+        (callee.type === "MemberExpression" &&
+          ["setTimeout", "setInterval"].includes(propertyName(callee)))
+      ) {
+        const callback = path.get("arguments")[0];
+        if (callback && !callback.isFunctionExpression() && !callback.isArrowFunctionExpression()) {
+          addSink(path, `${propertyName(callee) || callee.name}()`, callback);
+        }
+      } else if (
+        (callee.type === "Identifier" && ["exec", "execSync", "unserialize"].includes(callee.name)) ||
+        (callee.type === "MemberExpression" &&
+          ((callee.object.type === "Identifier" && callee.object.name === "child_process" &&
+            ["exec", "execSync"].includes(propertyName(callee))) ||
+           (callee.object.type === "Identifier" && callee.object.name === "vm" &&
+            /^runIn/.test(propertyName(callee) || "")) ||
+           propertyName(callee) === "unserialize"))
+      ) {
+        const argument = path.get("arguments")[0];
+        if (argument) {
+          const name = callee.type === "Identifier" ? callee.name : propertyName(callee);
+          addSink(path, `${name}()`, argument);
+        }
       }
+    },
+    NewExpression(path) {
+      const callee = path.node.callee;
+      if (callee.type !== "Identifier" || callee.name !== "Function") return;
+      const argumentsList = path.get("arguments");
+      const body = argumentsList[argumentsList.length - 1];
+      if (body) addSink(path, "new Function()", body);
     }
   });
 
@@ -475,6 +633,8 @@ function analyzeSource(code, options = {}) {
     })),
     sinks,
     findings,
+    side_effects: sideEffects,
+    exported_api: exportedApi,
     callGraph: {
       entrypoints: entrypoints.map((entry) => ({
         function: entry.record.name,

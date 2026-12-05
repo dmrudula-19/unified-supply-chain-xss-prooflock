@@ -4,7 +4,7 @@ const path = require("path");
 const parser = require("@babel/parser");
 const traverse = require("@babel/traverse").default;
 
-const inputPath = path.join(__dirname, "branch_sample.js");
+const inputPath = path.join(__dirname, "fixtures", "branch_sample.js");
 const outputPath = path.join(__dirname, "security_report.json");
 
 const code = fs.readFileSync(inputPath, "utf8");

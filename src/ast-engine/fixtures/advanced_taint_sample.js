@@ -1,6 +1,9 @@
-const userInput = location.search;
+const path = require("node:path");
+
 // Dynamic version (accepts the file path from Python)
-const filePath = process.argv[2] || './sample.js';
+const filePath = process.argv[2] || path.join(__dirname, "sample.js");
+
+const userInput = location.search;
 
 // Test 1: Variable-to-variable propagation
 const firstValue = userInput;

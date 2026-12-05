@@ -1,14 +1,14 @@
 {
   "status": "passed",
-  "command": "playwright test tests/regression_test.spec.js tests/frontend_artifacts.spec.js tests/closed_loop.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/sandbox.spec.js tests/reachability.spec.js --reporter=json",
-  "startedAt": "2026-11-28T07:56:46.631Z",
-  "finishedAt": "2026-11-28T07:56:54.904Z",
+  "command": "playwright test tests/regression_test.spec.js tests/frontend_artifacts.spec.js tests/closed_loop.spec.js tests/xss_replay.spec.js tests/xss_vectors.spec.js tests/sandbox.spec.js tests/reachability.spec.js tests/literal_sanitizer.spec.js tests/runtime_drift.spec.js --reporter=json",
+  "startedAt": "2026-12-04T10:14:55.472Z",
+  "finishedAt": "2026-12-04T10:15:02.772Z",
   "exitCode": 0,
-  "passed": 25,
+  "passed": 44,
   "failed": 0,
   "flaky": 0,
   "skipped": 0,
-  "durationMs": 7066.018,
+  "durationMs": 6043.968,
   "error": null,
   "stderr": ""
 }

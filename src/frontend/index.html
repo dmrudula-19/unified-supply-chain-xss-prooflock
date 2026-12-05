@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#08111f" />
+  <meta name="theme-color" content="#0d0a18" />
   <title>ProofLock | Security Operations</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
@@ -54,6 +54,21 @@
           <div id="workflow-steps" class="workflow-steps"></div>
         </section>
 
+        <section class="content-panel" aria-labelledby="supply-chain-title">
+          <div class="panel-header">
+            <div><span class="eyebrow">Supply-chain pipeline</span><h2 id="supply-chain-title" class="section-title">Latest tier results</h2></div>
+            <div class="pipeline-header-actions">
+              <label class="sr-only" for="supply-chain-target">Project or fixture</label>
+              <select id="supply-chain-target" class="pipeline-target" aria-label="Project or fixture">
+                <option value="">Loading projects…</option>
+              </select>
+              <button id="run-supply-chain-btn" class="btn-primary" type="button" disabled>Run pipeline</button>
+              <span id="supply-chain-status" class="subtle-label">No pipeline run</span>
+            </div>
+          </div>
+          <div id="supply-chain-details" class="supply-chain-details empty-state" aria-live="polite">Waiting for supply-chain pipeline artifacts.</div>
+        </section>
+
         <section id="ast-engine" class="content-panel" aria-labelledby="ast-title">
           <div class="panel-header">
             <div><span class="eyebrow">Static analysis</span><h2 id="ast-title" class="section-title">AST engine</h2></div>
@@ -64,7 +79,8 @@
             <select id="ast-target" required><option value="">Loading AST targets…</option></select>
             <button id="ast-run-btn" class="btn-primary" type="submit">Run AST analysis</button>
           </form>
-          <div id="ast-result" class="result-box" aria-live="polite">Choose a source file to run the repository AST parser. Analysis reads source code; it does not execute the target.</div>
+          <p id="ast-target-kind" class="result-caption" aria-live="polite">Choose a target to see whether it is a fixture/test case or source module.</p>
+          <div id="ast-result" class="result-box" aria-live="polite">Choose a fixture, test case, or source module to run the repository AST parser. Analysis reads source code; it does not execute the target.</div>
         </section>
 
         <section id="sandbox" class="content-panel" aria-labelledby="sandbox-title">
@@ -110,7 +126,7 @@
           <div id="artifact-list" class="table-wrap"></div>
         </section>
       </div>
-      <footer class="page-footer">Data refreshes automatically every 10 seconds. CI configuration is not represented as a successful run until execution results exist.</footer>
+      <footer class="page-footer">Data refreshes automatically every 2 seconds. CI configuration is not represented as a successful run until execution results exist.</footer>
     </main>
   </div>
   <script type="module" src="./ui.js"></script>

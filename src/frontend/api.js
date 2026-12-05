@@ -28,3 +28,11 @@ export function runSandboxTarget(target) {
     body: JSON.stringify({ target })
   });
 }
+
+export function runSupplyChain(project) {
+  return requestJson("/api/supply-chain/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ project })
+  });
+}

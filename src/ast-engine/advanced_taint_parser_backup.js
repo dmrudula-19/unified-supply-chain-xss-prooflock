@@ -1,9 +1,10 @@
 
 const fs = require("fs");
+const path = require("path");
 const parser = require("@babel/parser");
 const traverse = require("@babel/traverse").default;
 
-const filePath = __dirname + "/advanced_taint_sample.js";
+const filePath = path.join(__dirname, "fixtures", "advanced_taint_sample.js");
 const code = fs.readFileSync(filePath, "utf8");
 
 const ast = parser.parse(code, {

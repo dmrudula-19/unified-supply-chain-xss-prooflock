@@ -1,0 +1,1692 @@
+{
+  "runId": "053d9403-3ea8-4eaa-ad22-26f4a764392e",
+  "stage": 1,
+  "stageName": "manifest-and-lockfile-audit",
+  "status": "AUDITED",
+  "projectName": "unified-supply-chain-xss-prooflock",
+  "auditTimestamp": "2026-12-05T05:27:20.565Z",
+  "totalDependencies": 8,
+  "dependencies": [
+    {
+      "name": "@babel/parser",
+      "specifier": "^8.1.0"
+    },
+    {
+      "name": "@babel/traverse",
+      "specifier": "^8.1.0"
+    },
+    {
+      "name": "cors",
+      "specifier": "^2.8.6"
+    },
+    {
+      "name": "express",
+      "specifier": "^5.3.0"
+    },
+    {
+      "name": "playwright",
+      "specifier": "^1.64.1"
+    },
+    {
+      "name": "semver",
+      "specifier": "^7.8.6"
+    },
+    {
+      "name": "yaml",
+      "specifier": "^2.9.1"
+    },
+    {
+      "name": "@playwright/test",
+      "specifier": "^1.65.0"
+    }
+  ],
+  "registryPackages": [
+    "@babel/code-frame",
+    "@babel/generator",
+    "@babel/helper-globals",
+    "@babel/helper-string-parser",
+    "@babel/helper-validator-identifier",
+    "@babel/parser",
+    "@babel/template",
+    "@babel/traverse",
+    "@babel/types",
+    "@jridgewell/gen-mapping",
+    "@jridgewell/resolve-uri",
+    "@jridgewell/sourcemap-codec",
+    "@jridgewell/trace-mapping",
+    "@playwright/test",
+    "@types/jsesc",
+    "accepts",
+    "body-parser",
+    "bytes",
+    "call-bind-apply-helpers",
+    "call-bound",
+    "content-disposition",
+    "content-type",
+    "cookie",
+    "cookie-signature",
+    "cors",
+    "debug",
+    "depd",
+    "dunder-proto",
+    "ee-first",
+    "encodeurl",
+    "es-define-property",
+    "es-errors",
+    "es-object-atoms",
+    "escape-html",
+    "etag",
+    "express",
+    "finalhandler",
+    "forwarded",
+    "fresh",
+    "function-bind",
+    "get-intrinsic",
+    "get-proto",
+    "gopd",
+    "has-symbols",
+    "hasown",
+    "http-errors",
+    "iconv-lite",
+    "inherits",
+    "ipaddr.js",
+    "is-promise",
+    "js-tokens",
+    "jsesc",
+    "math-intrinsics",
+    "media-typer",
+    "merge-descriptors",
+    "mime-db",
+    "mime-types",
+    "ms",
+    "negotiator",
+    "object-assign",
+    "object-inspect",
+    "obug",
+    "on-finished",
+    "once",
+    "parseurl",
+    "path-to-regexp",
+    "playwright",
+    "playwright-core",
+    "proxy-addr",
+    "qs",
+    "range-parser",
+    "raw-body",
+    "router",
+    "safer-buffer",
+    "semver",
+    "send",
+    "serve-static",
+    "setprototypeof",
+    "side-channel",
+    "side-channel-list",
+    "side-channel-map",
+    "side-channel-weakmap",
+    "statuses",
+    "toidentifier",
+    "type-is",
+    "unpipe",
+    "vary",
+    "wrappy",
+    "yaml"
+  ],
+  "dependencyGraph": [
+    {
+      "name": "@babel/code-frame",
+      "version": "8.0.6",
+      "packagePath": "node_modules/@babel/code-frame"
+    },
+    {
+      "name": "@babel/generator",
+      "version": "8.1.2",
+      "packagePath": "node_modules/@babel/generator"
+    },
+    {
+      "name": "@babel/parser",
+      "version": "8.1.2",
+      "packagePath": "node_modules/@babel/generator/node_modules/@babel/parser"
+    },
+    {
+      "name": "@babel/helper-globals",
+      "version": "8.0.6",
+      "packagePath": "node_modules/@babel/helper-globals"
+    },
+    {
+      "name": "@babel/helper-string-parser",
+      "version": "8.1.2",
+      "packagePath": "node_modules/@babel/helper-string-parser"
+    },
+    {
+      "name": "@babel/helper-validator-identifier",
+      "version": "8.0.6",
+      "packagePath": "node_modules/@babel/helper-validator-identifier"
+    },
+    {
+      "name": "@babel/parser",
+      "version": "8.1.0",
+      "packagePath": "node_modules/@babel/parser"
+    },
+    {
+      "name": "@babel/template",
+      "version": "8.1.2",
+      "packagePath": "node_modules/@babel/template"
+    },
+    {
+      "name": "@babel/parser",
+      "version": "8.1.2",
+      "packagePath": "node_modules/@babel/template/node_modules/@babel/parser"
+    },
+    {
+      "name": "@babel/traverse",
+      "version": "8.1.0",
+      "packagePath": "node_modules/@babel/traverse"
+    },
+    {
+      "name": "@babel/types",
+      "version": "8.1.2",
+      "packagePath": "node_modules/@babel/types"
+    },
+    {
+      "name": "@jridgewell/gen-mapping",
+      "version": "0.4.0-beta.0",
+      "packagePath": "node_modules/@jridgewell/gen-mapping"
+    },
+    {
+      "name": "@jridgewell/resolve-uri",
+      "version": "3.1.3",
+      "packagePath": "node_modules/@jridgewell/resolve-uri"
+    },
+    {
+      "name": "@jridgewell/sourcemap-codec",
+      "version": "1.6.0",
+      "packagePath": "node_modules/@jridgewell/sourcemap-codec"
+    },
+    {
+      "name": "@jridgewell/trace-mapping",
+      "version": "0.3.31",
+      "packagePath": "node_modules/@jridgewell/trace-mapping"
+    },
+    {
+      "name": "@playwright/test",
+      "version": "1.65.0",
+      "packagePath": "node_modules/@playwright/test"
+    },
+    {
+      "name": "@types/jsesc",
+      "version": "2.5.1",
+      "packagePath": "node_modules/@types/jsesc"
+    },
+    {
+      "name": "accepts",
+      "version": "2.0.0",
+      "packagePath": "node_modules/accepts"
+    },
+    {
+      "name": "body-parser",
+      "version": "2.4.0",
+      "packagePath": "node_modules/body-parser"
+    },
+    {
+      "name": "bytes",
+      "version": "3.1.2",
+      "packagePath": "node_modules/bytes"
+    },
+    {
+      "name": "call-bind-apply-helpers",
+      "version": "1.0.2",
+      "packagePath": "node_modules/call-bind-apply-helpers"
+    },
+    {
+      "name": "call-bound",
+      "version": "1.0.4",
+      "packagePath": "node_modules/call-bound"
+    },
+    {
+      "name": "content-disposition",
+      "version": "2.0.1",
+      "packagePath": "node_modules/content-disposition"
+    },
+    {
+      "name": "content-type",
+      "version": "2.1.0",
+      "packagePath": "node_modules/content-type"
+    },
+    {
+      "name": "cookie",
+      "version": "0.7.2",
+      "packagePath": "node_modules/cookie"
+    },
+    {
+      "name": "cookie-signature",
+      "version": "1.2.2",
+      "packagePath": "node_modules/cookie-signature"
+    },
+    {
+      "name": "cors",
+      "version": "2.8.6",
+      "packagePath": "node_modules/cors"
+    },
+    {
+      "name": "debug",
+      "version": "4.4.3",
+      "packagePath": "node_modules/debug"
+    },
+    {
+      "name": "depd",
+      "version": "2.0.0",
+      "packagePath": "node_modules/depd"
+    },
+    {
+      "name": "dunder-proto",
+      "version": "1.0.1",
+      "packagePath": "node_modules/dunder-proto"
+    },
+    {
+      "name": "ee-first",
+      "version": "1.1.1",
+      "packagePath": "node_modules/ee-first"
+    },
+    {
+      "name": "encodeurl",
+      "version": "2.0.1",
+      "packagePath": "node_modules/encodeurl"
+    },
+    {
+      "name": "es-define-property",
+      "version": "1.0.1",
+      "packagePath": "node_modules/es-define-property"
+    },
+    {
+      "name": "es-errors",
+      "version": "1.3.0",
+      "packagePath": "node_modules/es-errors"
+    },
+    {
+      "name": "es-object-atoms",
+      "version": "1.1.2",
+      "packagePath": "node_modules/es-object-atoms"
+    },
+    {
+      "name": "escape-html",
+      "version": "1.0.3",
+      "packagePath": "node_modules/escape-html"
+    },
+    {
+      "name": "etag",
+      "version": "1.8.1",
+      "packagePath": "node_modules/etag"
+    },
+    {
+      "name": "express",
+      "version": "5.3.0",
+      "packagePath": "node_modules/express"
+    },
+    {
+      "name": "finalhandler",
+      "version": "2.1.1",
+      "packagePath": "node_modules/finalhandler"
+    },
+    {
+      "name": "forwarded",
+      "version": "0.2.0",
+      "packagePath": "node_modules/forwarded"
+    },
+    {
+      "name": "fresh",
+      "version": "2.0.0",
+      "packagePath": "node_modules/fresh"
+    },
+    {
+      "name": "function-bind",
+      "version": "1.1.2",
+      "packagePath": "node_modules/function-bind"
+    },
+    {
+      "name": "get-intrinsic",
+      "version": "1.3.0",
+      "packagePath": "node_modules/get-intrinsic"
+    },
+    {
+      "name": "get-proto",
+      "version": "1.0.1",
+      "packagePath": "node_modules/get-proto"
+    },
+    {
+      "name": "gopd",
+      "version": "1.2.0",
+      "packagePath": "node_modules/gopd"
+    },
+    {
+      "name": "has-symbols",
+      "version": "1.1.0",
+      "packagePath": "node_modules/has-symbols"
+    },
+    {
+      "name": "hasown",
+      "version": "2.0.4",
+      "packagePath": "node_modules/hasown"
+    },
+    {
+      "name": "http-errors",
+      "version": "2.0.1",
+      "packagePath": "node_modules/http-errors"
+    },
+    {
+      "name": "iconv-lite",
+      "version": "0.7.3",
+      "packagePath": "node_modules/iconv-lite"
+    },
+    {
+      "name": "inherits",
+      "version": "2.0.4",
+      "packagePath": "node_modules/inherits"
+    },
+    {
+      "name": "ipaddr.js",
+      "version": "1.9.1",
+      "packagePath": "node_modules/ipaddr.js"
+    },
+    {
+      "name": "is-promise",
+      "version": "4.0.0",
+      "packagePath": "node_modules/is-promise"
+    },
+    {
+      "name": "js-tokens",
+      "version": "10.0.0",
+      "packagePath": "node_modules/js-tokens"
+    },
+    {
+      "name": "jsesc",
+      "version": "3.1.0",
+      "packagePath": "node_modules/jsesc"
+    },
+    {
+      "name": "math-intrinsics",
+      "version": "1.1.0",
+      "packagePath": "node_modules/math-intrinsics"
+    },
+    {
+      "name": "media-typer",
+      "version": "1.1.1",
+      "packagePath": "node_modules/media-typer"
+    },
+    {
+      "name": "merge-descriptors",
+      "version": "2.0.0",
+      "packagePath": "node_modules/merge-descriptors"
+    },
+    {
+      "name": "mime-db",
+      "version": "1.54.0",
+      "packagePath": "node_modules/mime-db"
+    },
+    {
+      "name": "mime-types",
+      "version": "3.0.2",
+      "packagePath": "node_modules/mime-types"
+    },
+    {
+      "name": "ms",
+      "version": "2.1.3",
+      "packagePath": "node_modules/ms"
+    },
+    {
+      "name": "negotiator",
+      "version": "1.1.0",
+      "packagePath": "node_modules/negotiator"
+    },
+    {
+      "name": "object-assign",
+      "version": "4.1.1",
+      "packagePath": "node_modules/object-assign"
+    },
+    {
+      "name": "object-inspect",
+      "version": "1.13.4",
+      "packagePath": "node_modules/object-inspect"
+    },
+    {
+      "name": "obug",
+      "version": "3.0.0",
+      "packagePath": "node_modules/obug"
+    },
+    {
+      "name": "on-finished",
+      "version": "2.4.2",
+      "packagePath": "node_modules/on-finished"
+    },
+    {
+      "name": "once",
+      "version": "1.4.0",
+      "packagePath": "node_modules/once"
+    },
+    {
+      "name": "parseurl",
+      "version": "1.3.3",
+      "packagePath": "node_modules/parseurl"
+    },
+    {
+      "name": "path-to-regexp",
+      "version": "8.4.2",
+      "packagePath": "node_modules/path-to-regexp"
+    },
+    {
+      "name": "playwright",
+      "version": "1.65.0",
+      "packagePath": "node_modules/playwright"
+    },
+    {
+      "name": "playwright-core",
+      "version": "1.65.0",
+      "packagePath": "node_modules/playwright-core"
+    },
+    {
+      "name": "proxy-addr",
+      "version": "2.0.8",
+      "packagePath": "node_modules/proxy-addr"
+    },
+    {
+      "name": "qs",
+      "version": "6.17.1",
+      "packagePath": "node_modules/qs"
+    },
+    {
+      "name": "range-parser",
+      "version": "1.3.0",
+      "packagePath": "node_modules/range-parser"
+    },
+    {
+      "name": "raw-body",
+      "version": "3.0.2",
+      "packagePath": "node_modules/raw-body"
+    },
+    {
+      "name": "router",
+      "version": "2.2.0",
+      "packagePath": "node_modules/router"
+    },
+    {
+      "name": "safer-buffer",
+      "version": "2.1.2",
+      "packagePath": "node_modules/safer-buffer"
+    },
+    {
+      "name": "semver",
+      "version": "7.8.6",
+      "packagePath": "node_modules/semver"
+    },
+    {
+      "name": "send",
+      "version": "1.2.1",
+      "packagePath": "node_modules/send"
+    },
+    {
+      "name": "serve-static",
+      "version": "2.2.1",
+      "packagePath": "node_modules/serve-static"
+    },
+    {
+      "name": "setprototypeof",
+      "version": "1.2.0",
+      "packagePath": "node_modules/setprototypeof"
+    },
+    {
+      "name": "side-channel",
+      "version": "1.1.1",
+      "packagePath": "node_modules/side-channel"
+    },
+    {
+      "name": "side-channel-list",
+      "version": "1.0.1",
+      "packagePath": "node_modules/side-channel-list"
+    },
+    {
+      "name": "side-channel-map",
+      "version": "1.0.1",
+      "packagePath": "node_modules/side-channel-map"
+    },
+    {
+      "name": "side-channel-weakmap",
+      "version": "1.0.2",
+      "packagePath": "node_modules/side-channel-weakmap"
+    },
+    {
+      "name": "statuses",
+      "version": "2.0.2",
+      "packagePath": "node_modules/statuses"
+    },
+    {
+      "name": "toidentifier",
+      "version": "1.0.1",
+      "packagePath": "node_modules/toidentifier"
+    },
+    {
+      "name": "type-is",
+      "version": "2.1.0",
+      "packagePath": "node_modules/type-is"
+    },
+    {
+      "name": "unpipe",
+      "version": "1.0.0",
+      "packagePath": "node_modules/unpipe"
+    },
+    {
+      "name": "vary",
+      "version": "1.1.2",
+      "packagePath": "node_modules/vary"
+    },
+    {
+      "name": "wrappy",
+      "version": "1.0.2",
+      "packagePath": "node_modules/wrappy"
+    },
+    {
+      "name": "yaml",
+      "version": "2.9.1",
+      "packagePath": "node_modules/yaml"
+    }
+  ],
+  "directDependencies": [
+    {
+      "name": "@babel/parser",
+      "specifier": "^8.1.0",
+      "lockedVersion": "8.1.2",
+      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.2.tgz",
+      "integrity": "sha512-ZDKU7vaX0VORd2BhaO+3FKr/30TKjbUy3SMZcydiPngnAb+MesgUoh5SJcE5EwEyBj14M5J6fK56GuBqvYmOpw=="
+    },
+    {
+      "name": "@babel/traverse",
+      "specifier": "^8.1.0",
+      "lockedVersion": "8.1.0",
+      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.0.tgz",
+      "integrity": "sha512-oQ0QI6MR4cm6bOR/Ua5HLPxvO7vborT7Le5HNt9GmZUKpNsaPl2yj4gsQ440lXaZjc4vmUbSeVgEcK4cHuCL2A=="
+    },
+    {
+      "name": "cors",
+      "specifier": "^2.8.6",
+      "lockedVersion": "2.8.6",
+      "resolved": "https://registry.npmjs.org/cors/-/cors-2.8.6.tgz",
+      "integrity": "sha512-tJtZBBHA6vjIAaF6EnIaq6laBBP9aq/Y3ouVJjEfoHbRBcHBAHYcMh/w8LDrk2PvIMMq8gmopa5D4V8RmbrxGw=="
+    },
+    {
+      "name": "express",
+      "specifier": "^5.3.0",
+      "lockedVersion": "5.3.0",
+      "resolved": "https://registry.npmjs.org/express/-/express-5.3.0.tgz",
+      "integrity": "sha512-qCqy1xSoaugxOD4IVHb1ZWdkvCF2W3aE2okKouWj8VwJ+ztskSiXoBnCSJqfKT+cVPJhuJqe9YLbY425+Zh00g=="
+    },
+    {
+      "name": "playwright",
+      "specifier": "^1.64.1",
+      "lockedVersion": "1.65.0",
+      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.65.0.tgz",
+      "integrity": "sha512-F3AMWcR44qMBt4kq+6Kb6mX7bjGXshktKFOPULd7reED6ZJWevjbNRqysP7q+AATE9kdPEZBibex1BYsvpVoeA=="
+    },
+    {
+      "name": "semver",
+      "specifier": "^7.8.6",
+      "lockedVersion": "7.8.6",
+      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="
+    },
+    {
+      "name": "yaml",
+      "specifier": "^2.9.1",
+      "lockedVersion": "2.9.1",
+      "resolved": "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz",
+      "integrity": "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw=="
+    },
+    {
+      "name": "@playwright/test",
+      "specifier": "^1.65.0",
+      "lockedVersion": "1.65.0",
+      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.65.0.tgz",
+      "integrity": "sha512-iGURLGuKDLakSEl7Pgfv8h7f+XLT+V861Wfhz0zlEl5nyFuKUopdkFBPKqTllTUp06aOwPuH8iuUEb3yp3MpbQ=="
+    }
+  ],
+  "versionAudit": [
+    {
+      "package": "@babel/parser",
+      "version": "^8.1.0",
+      "risk": "LOW",
+      "flags": []
+    },
+    {
+      "package": "@babel/traverse",
+      "version": "^8.1.0",
+      "risk": "LOW",
+      "flags": []
+    },
+    {
+      "package": "cors",
+      "version": "^2.8.6",
+      "risk": "LOW",
+      "flags": []
+    },
+    {
+      "package": "express",
+      "version": "^5.3.0",
+      "risk": "LOW",
+      "flags": []
+    },
+    {
+      "package": "playwright",
+      "version": "^1.64.1",
+      "risk": "LOW",
+      "flags": []
+    },
+    {
+      "package": "semver",
+      "version": "^7.8.6",
+      "risk": "LOW",
+      "flags": []
+    },
+    {
+      "package": "yaml",
+      "version": "^2.9.1",
+      "risk": "LOW",
+      "flags": []
+    },
+    {
+      "package": "@playwright/test",
+      "version": "^1.65.0",
+      "risk": "LOW",
+      "flags": []
+    }
+  ],
+  "lockfiles": [
+    {
+      "file": "package-lock.json",
+      "type": "npm",
+      "lockfileVersion": 3,
+      "packageCount": 91,
+      "dependencyGraph": [
+        {
+          "name": "@babel/code-frame",
+          "version": "8.0.6",
+          "packagePath": "node_modules/@babel/code-frame"
+        },
+        {
+          "name": "@babel/generator",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/generator"
+        },
+        {
+          "name": "@babel/parser",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/generator/node_modules/@babel/parser"
+        },
+        {
+          "name": "@babel/helper-globals",
+          "version": "8.0.6",
+          "packagePath": "node_modules/@babel/helper-globals"
+        },
+        {
+          "name": "@babel/helper-string-parser",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/helper-string-parser"
+        },
+        {
+          "name": "@babel/helper-validator-identifier",
+          "version": "8.0.6",
+          "packagePath": "node_modules/@babel/helper-validator-identifier"
+        },
+        {
+          "name": "@babel/parser",
+          "version": "8.1.0",
+          "packagePath": "node_modules/@babel/parser"
+        },
+        {
+          "name": "@babel/template",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/template"
+        },
+        {
+          "name": "@babel/parser",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/template/node_modules/@babel/parser"
+        },
+        {
+          "name": "@babel/traverse",
+          "version": "8.1.0",
+          "packagePath": "node_modules/@babel/traverse"
+        },
+        {
+          "name": "@babel/types",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/types"
+        },
+        {
+          "name": "@jridgewell/gen-mapping",
+          "version": "0.4.0-beta.0",
+          "packagePath": "node_modules/@jridgewell/gen-mapping"
+        },
+        {
+          "name": "@jridgewell/resolve-uri",
+          "version": "3.1.3",
+          "packagePath": "node_modules/@jridgewell/resolve-uri"
+        },
+        {
+          "name": "@jridgewell/sourcemap-codec",
+          "version": "1.6.0",
+          "packagePath": "node_modules/@jridgewell/sourcemap-codec"
+        },
+        {
+          "name": "@jridgewell/trace-mapping",
+          "version": "0.3.31",
+          "packagePath": "node_modules/@jridgewell/trace-mapping"
+        },
+        {
+          "name": "@playwright/test",
+          "version": "1.65.0",
+          "packagePath": "node_modules/@playwright/test"
+        },
+        {
+          "name": "@types/jsesc",
+          "version": "2.5.1",
+          "packagePath": "node_modules/@types/jsesc"
+        },
+        {
+          "name": "accepts",
+          "version": "2.0.0",
+          "packagePath": "node_modules/accepts"
+        },
+        {
+          "name": "body-parser",
+          "version": "2.4.0",
+          "packagePath": "node_modules/body-parser"
+        },
+        {
+          "name": "bytes",
+          "version": "3.1.2",
+          "packagePath": "node_modules/bytes"
+        },
+        {
+          "name": "call-bind-apply-helpers",
+          "version": "1.0.2",
+          "packagePath": "node_modules/call-bind-apply-helpers"
+        },
+        {
+          "name": "call-bound",
+          "version": "1.0.4",
+          "packagePath": "node_modules/call-bound"
+        },
+        {
+          "name": "content-disposition",
+          "version": "2.0.1",
+          "packagePath": "node_modules/content-disposition"
+        },
+        {
+          "name": "content-type",
+          "version": "2.1.0",
+          "packagePath": "node_modules/content-type"
+        },
+        {
+          "name": "cookie",
+          "version": "0.7.2",
+          "packagePath": "node_modules/cookie"
+        },
+        {
+          "name": "cookie-signature",
+          "version": "1.2.2",
+          "packagePath": "node_modules/cookie-signature"
+        },
+        {
+          "name": "cors",
+          "version": "2.8.6",
+          "packagePath": "node_modules/cors"
+        },
+        {
+          "name": "debug",
+          "version": "4.4.3",
+          "packagePath": "node_modules/debug"
+        },
+        {
+          "name": "depd",
+          "version": "2.0.0",
+          "packagePath": "node_modules/depd"
+        },
+        {
+          "name": "dunder-proto",
+          "version": "1.0.1",
+          "packagePath": "node_modules/dunder-proto"
+        },
+        {
+          "name": "ee-first",
+          "version": "1.1.1",
+          "packagePath": "node_modules/ee-first"
+        },
+        {
+          "name": "encodeurl",
+          "version": "2.0.1",
+          "packagePath": "node_modules/encodeurl"
+        },
+        {
+          "name": "es-define-property",
+          "version": "1.0.1",
+          "packagePath": "node_modules/es-define-property"
+        },
+        {
+          "name": "es-errors",
+          "version": "1.3.0",
+          "packagePath": "node_modules/es-errors"
+        },
+        {
+          "name": "es-object-atoms",
+          "version": "1.1.2",
+          "packagePath": "node_modules/es-object-atoms"
+        },
+        {
+          "name": "escape-html",
+          "version": "1.0.3",
+          "packagePath": "node_modules/escape-html"
+        },
+        {
+          "name": "etag",
+          "version": "1.8.1",
+          "packagePath": "node_modules/etag"
+        },
+        {
+          "name": "express",
+          "version": "5.3.0",
+          "packagePath": "node_modules/express"
+        },
+        {
+          "name": "finalhandler",
+          "version": "2.1.1",
+          "packagePath": "node_modules/finalhandler"
+        },
+        {
+          "name": "forwarded",
+          "version": "0.2.0",
+          "packagePath": "node_modules/forwarded"
+        },
+        {
+          "name": "fresh",
+          "version": "2.0.0",
+          "packagePath": "node_modules/fresh"
+        },
+        {
+          "name": "function-bind",
+          "version": "1.1.2",
+          "packagePath": "node_modules/function-bind"
+        },
+        {
+          "name": "get-intrinsic",
+          "version": "1.3.0",
+          "packagePath": "node_modules/get-intrinsic"
+        },
+        {
+          "name": "get-proto",
+          "version": "1.0.1",
+          "packagePath": "node_modules/get-proto"
+        },
+        {
+          "name": "gopd",
+          "version": "1.2.0",
+          "packagePath": "node_modules/gopd"
+        },
+        {
+          "name": "has-symbols",
+          "version": "1.1.0",
+          "packagePath": "node_modules/has-symbols"
+        },
+        {
+          "name": "hasown",
+          "version": "2.0.4",
+          "packagePath": "node_modules/hasown"
+        },
+        {
+          "name": "http-errors",
+          "version": "2.0.1",
+          "packagePath": "node_modules/http-errors"
+        },
+        {
+          "name": "iconv-lite",
+          "version": "0.7.3",
+          "packagePath": "node_modules/iconv-lite"
+        },
+        {
+          "name": "inherits",
+          "version": "2.0.4",
+          "packagePath": "node_modules/inherits"
+        },
+        {
+          "name": "ipaddr.js",
+          "version": "1.9.1",
+          "packagePath": "node_modules/ipaddr.js"
+        },
+        {
+          "name": "is-promise",
+          "version": "4.0.0",
+          "packagePath": "node_modules/is-promise"
+        },
+        {
+          "name": "js-tokens",
+          "version": "10.0.0",
+          "packagePath": "node_modules/js-tokens"
+        },
+        {
+          "name": "jsesc",
+          "version": "3.1.0",
+          "packagePath": "node_modules/jsesc"
+        },
+        {
+          "name": "math-intrinsics",
+          "version": "1.1.0",
+          "packagePath": "node_modules/math-intrinsics"
+        },
+        {
+          "name": "media-typer",
+          "version": "1.1.1",
+          "packagePath": "node_modules/media-typer"
+        },
+        {
+          "name": "merge-descriptors",
+          "version": "2.0.0",
+          "packagePath": "node_modules/merge-descriptors"
+        },
+        {
+          "name": "mime-db",
+          "version": "1.54.0",
+          "packagePath": "node_modules/mime-db"
+        },
+        {
+          "name": "mime-types",
+          "version": "3.0.2",
+          "packagePath": "node_modules/mime-types"
+        },
+        {
+          "name": "ms",
+          "version": "2.1.3",
+          "packagePath": "node_modules/ms"
+        },
+        {
+          "name": "negotiator",
+          "version": "1.1.0",
+          "packagePath": "node_modules/negotiator"
+        },
+        {
+          "name": "object-assign",
+          "version": "4.1.1",
+          "packagePath": "node_modules/object-assign"
+        },
+        {
+          "name": "object-inspect",
+          "version": "1.13.4",
+          "packagePath": "node_modules/object-inspect"
+        },
+        {
+          "name": "obug",
+          "version": "3.0.0",
+          "packagePath": "node_modules/obug"
+        },
+        {
+          "name": "on-finished",
+          "version": "2.4.2",
+          "packagePath": "node_modules/on-finished"
+        },
+        {
+          "name": "once",
+          "version": "1.4.0",
+          "packagePath": "node_modules/once"
+        },
+        {
+          "name": "parseurl",
+          "version": "1.3.3",
+          "packagePath": "node_modules/parseurl"
+        },
+        {
+          "name": "path-to-regexp",
+          "version": "8.4.2",
+          "packagePath": "node_modules/path-to-regexp"
+        },
+        {
+          "name": "playwright",
+          "version": "1.65.0",
+          "packagePath": "node_modules/playwright"
+        },
+        {
+          "name": "playwright-core",
+          "version": "1.65.0",
+          "packagePath": "node_modules/playwright-core"
+        },
+        {
+          "name": "proxy-addr",
+          "version": "2.0.8",
+          "packagePath": "node_modules/proxy-addr"
+        },
+        {
+          "name": "qs",
+          "version": "6.17.1",
+          "packagePath": "node_modules/qs"
+        },
+        {
+          "name": "range-parser",
+          "version": "1.3.0",
+          "packagePath": "node_modules/range-parser"
+        },
+        {
+          "name": "raw-body",
+          "version": "3.0.2",
+          "packagePath": "node_modules/raw-body"
+        },
+        {
+          "name": "router",
+          "version": "2.2.0",
+          "packagePath": "node_modules/router"
+        },
+        {
+          "name": "safer-buffer",
+          "version": "2.1.2",
+          "packagePath": "node_modules/safer-buffer"
+        },
+        {
+          "name": "semver",
+          "version": "7.8.6",
+          "packagePath": "node_modules/semver"
+        },
+        {
+          "name": "send",
+          "version": "1.2.1",
+          "packagePath": "node_modules/send"
+        },
+        {
+          "name": "serve-static",
+          "version": "2.2.1",
+          "packagePath": "node_modules/serve-static"
+        },
+        {
+          "name": "setprototypeof",
+          "version": "1.2.0",
+          "packagePath": "node_modules/setprototypeof"
+        },
+        {
+          "name": "side-channel",
+          "version": "1.1.1",
+          "packagePath": "node_modules/side-channel"
+        },
+        {
+          "name": "side-channel-list",
+          "version": "1.0.1",
+          "packagePath": "node_modules/side-channel-list"
+        },
+        {
+          "name": "side-channel-map",
+          "version": "1.0.1",
+          "packagePath": "node_modules/side-channel-map"
+        },
+        {
+          "name": "side-channel-weakmap",
+          "version": "1.0.2",
+          "packagePath": "node_modules/side-channel-weakmap"
+        },
+        {
+          "name": "statuses",
+          "version": "2.0.2",
+          "packagePath": "node_modules/statuses"
+        },
+        {
+          "name": "toidentifier",
+          "version": "1.0.1",
+          "packagePath": "node_modules/toidentifier"
+        },
+        {
+          "name": "type-is",
+          "version": "2.1.0",
+          "packagePath": "node_modules/type-is"
+        },
+        {
+          "name": "unpipe",
+          "version": "1.0.0",
+          "packagePath": "node_modules/unpipe"
+        },
+        {
+          "name": "vary",
+          "version": "1.1.2",
+          "packagePath": "node_modules/vary"
+        },
+        {
+          "name": "wrappy",
+          "version": "1.0.2",
+          "packagePath": "node_modules/wrappy"
+        },
+        {
+          "name": "yaml",
+          "version": "2.9.1",
+          "packagePath": "node_modules/yaml"
+        }
+      ],
+      "registryPackages": [
+        {
+          "name": "@babel/code-frame",
+          "version": "8.0.6",
+          "packagePath": "node_modules/@babel/code-frame"
+        },
+        {
+          "name": "@babel/generator",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/generator"
+        },
+        {
+          "name": "@babel/parser",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/generator/node_modules/@babel/parser"
+        },
+        {
+          "name": "@babel/helper-globals",
+          "version": "8.0.6",
+          "packagePath": "node_modules/@babel/helper-globals"
+        },
+        {
+          "name": "@babel/helper-string-parser",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/helper-string-parser"
+        },
+        {
+          "name": "@babel/helper-validator-identifier",
+          "version": "8.0.6",
+          "packagePath": "node_modules/@babel/helper-validator-identifier"
+        },
+        {
+          "name": "@babel/parser",
+          "version": "8.1.0",
+          "packagePath": "node_modules/@babel/parser"
+        },
+        {
+          "name": "@babel/template",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/template"
+        },
+        {
+          "name": "@babel/parser",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/template/node_modules/@babel/parser"
+        },
+        {
+          "name": "@babel/traverse",
+          "version": "8.1.0",
+          "packagePath": "node_modules/@babel/traverse"
+        },
+        {
+          "name": "@babel/types",
+          "version": "8.1.2",
+          "packagePath": "node_modules/@babel/types"
+        },
+        {
+          "name": "@jridgewell/gen-mapping",
+          "version": "0.4.0-beta.0",
+          "packagePath": "node_modules/@jridgewell/gen-mapping"
+        },
+        {
+          "name": "@jridgewell/resolve-uri",
+          "version": "3.1.3",
+          "packagePath": "node_modules/@jridgewell/resolve-uri"
+        },
+        {
+          "name": "@jridgewell/sourcemap-codec",
+          "version": "1.6.0",
+          "packagePath": "node_modules/@jridgewell/sourcemap-codec"
+        },
+        {
+          "name": "@jridgewell/trace-mapping",
+          "version": "0.3.31",
+          "packagePath": "node_modules/@jridgewell/trace-mapping"
+        },
+        {
+          "name": "@playwright/test",
+          "version": "1.65.0",
+          "packagePath": "node_modules/@playwright/test"
+        },
+        {
+          "name": "@types/jsesc",
+          "version": "2.5.1",
+          "packagePath": "node_modules/@types/jsesc"
+        },
+        {
+          "name": "accepts",
+          "version": "2.0.0",
+          "packagePath": "node_modules/accepts"
+        },
+        {
+          "name": "body-parser",
+          "version": "2.4.0",
+          "packagePath": "node_modules/body-parser"
+        },
+        {
+          "name": "bytes",
+          "version": "3.1.2",
+          "packagePath": "node_modules/bytes"
+        },
+        {
+          "name": "call-bind-apply-helpers",
+          "version": "1.0.2",
+          "packagePath": "node_modules/call-bind-apply-helpers"
+        },
+        {
+          "name": "call-bound",
+          "version": "1.0.4",
+          "packagePath": "node_modules/call-bound"
+        },
+        {
+          "name": "content-disposition",
+          "version": "2.0.1",
+          "packagePath": "node_modules/content-disposition"
+        },
+        {
+          "name": "content-type",
+          "version": "2.1.0",
+          "packagePath": "node_modules/content-type"
+        },
+        {
+          "name": "cookie",
+          "version": "0.7.2",
+          "packagePath": "node_modules/cookie"
+        },
+        {
+          "name": "cookie-signature",
+          "version": "1.2.2",
+          "packagePath": "node_modules/cookie-signature"
+        },
+        {
+          "name": "cors",
+          "version": "2.8.6",
+          "packagePath": "node_modules/cors"
+        },
+        {
+          "name": "debug",
+          "version": "4.4.3",
+          "packagePath": "node_modules/debug"
+        },
+        {
+          "name": "depd",
+          "version": "2.0.0",
+          "packagePath": "node_modules/depd"
+        },
+        {
+          "name": "dunder-proto",
+          "version": "1.0.1",
+          "packagePath": "node_modules/dunder-proto"
+        },
+        {
+          "name": "ee-first",
+          "version": "1.1.1",
+          "packagePath": "node_modules/ee-first"
+        },
+        {
+          "name": "encodeurl",
+          "version": "2.0.1",
+          "packagePath": "node_modules/encodeurl"
+        },
+        {
+          "name": "es-define-property",
+          "version": "1.0.1",
+          "packagePath": "node_modules/es-define-property"
+        },
+        {
+          "name": "es-errors",
+          "version": "1.3.0",
+          "packagePath": "node_modules/es-errors"
+        },
+        {
+          "name": "es-object-atoms",
+          "version": "1.1.2",
+          "packagePath": "node_modules/es-object-atoms"
+        },
+        {
+          "name": "escape-html",
+          "version": "1.0.3",
+          "packagePath": "node_modules/escape-html"
+        },
+        {
+          "name": "etag",
+          "version": "1.8.1",
+          "packagePath": "node_modules/etag"
+        },
+        {
+          "name": "express",
+          "version": "5.3.0",
+          "packagePath": "node_modules/express"
+        },
+        {
+          "name": "finalhandler",
+          "version": "2.1.1",
+          "packagePath": "node_modules/finalhandler"
+        },
+        {
+          "name": "forwarded",
+          "version": "0.2.0",
+          "packagePath": "node_modules/forwarded"
+        },
+        {
+          "name": "fresh",
+          "version": "2.0.0",
+          "packagePath": "node_modules/fresh"
+        },
+        {
+          "name": "function-bind",
+          "version": "1.1.2",
+          "packagePath": "node_modules/function-bind"
+        },
+        {
+          "name": "get-intrinsic",
+          "version": "1.3.0",
+          "packagePath": "node_modules/get-intrinsic"
+        },
+        {
+          "name": "get-proto",
+          "version": "1.0.1",
+          "packagePath": "node_modules/get-proto"
+        },
+        {
+          "name": "gopd",
+          "version": "1.2.0",
+          "packagePath": "node_modules/gopd"
+        },
+        {
+          "name": "has-symbols",
+          "version": "1.1.0",
+          "packagePath": "node_modules/has-symbols"
+        },
+        {
+          "name": "hasown",
+          "version": "2.0.4",
+          "packagePath": "node_modules/hasown"
+        },
+        {
+          "name": "http-errors",
+          "version": "2.0.1",
+          "packagePath": "node_modules/http-errors"
+        },
+        {
+          "name": "iconv-lite",
+          "version": "0.7.3",
+          "packagePath": "node_modules/iconv-lite"
+        },
+        {
+          "name": "inherits",
+          "version": "2.0.4",
+          "packagePath": "node_modules/inherits"
+        },
+        {
+          "name": "ipaddr.js",
+          "version": "1.9.1",
+          "packagePath": "node_modules/ipaddr.js"
+        },
+        {
+          "name": "is-promise",
+          "version": "4.0.0",
+          "packagePath": "node_modules/is-promise"
+        },
+        {
+          "name": "js-tokens",
+          "version": "10.0.0",
+          "packagePath": "node_modules/js-tokens"
+        },
+        {
+          "name": "jsesc",
+          "version": "3.1.0",
+          "packagePath": "node_modules/jsesc"
+        },
+        {
+          "name": "math-intrinsics",
+          "version": "1.1.0",
+          "packagePath": "node_modules/math-intrinsics"
+        },
+        {
+          "name": "media-typer",
+          "version": "1.1.1",
+          "packagePath": "node_modules/media-typer"
+        },
+        {
+          "name": "merge-descriptors",
+          "version": "2.0.0",
+          "packagePath": "node_modules/merge-descriptors"
+        },
+        {
+          "name": "mime-db",
+          "version": "1.54.0",
+          "packagePath": "node_modules/mime-db"
+        },
+        {
+          "name": "mime-types",
+          "version": "3.0.2",
+          "packagePath": "node_modules/mime-types"
+        },
+        {
+          "name": "ms",
+          "version": "2.1.3",
+          "packagePath": "node_modules/ms"
+        },
+        {
+          "name": "negotiator",
+          "version": "1.1.0",
+          "packagePath": "node_modules/negotiator"
+        },
+        {
+          "name": "object-assign",
+          "version": "4.1.1",
+          "packagePath": "node_modules/object-assign"
+        },
+        {
+          "name": "object-inspect",
+          "version": "1.13.4",
+          "packagePath": "node_modules/object-inspect"
+        },
+        {
+          "name": "obug",
+          "version": "3.0.0",
+          "packagePath": "node_modules/obug"
+        },
+        {
+          "name": "on-finished",
+          "version": "2.4.2",
+          "packagePath": "node_modules/on-finished"
+        },
+        {
+          "name": "once",
+          "version": "1.4.0",
+          "packagePath": "node_modules/once"
+        },
+        {
+          "name": "parseurl",
+          "version": "1.3.3",
+          "packagePath": "node_modules/parseurl"
+        },
+        {
+          "name": "path-to-regexp",
+          "version": "8.4.2",
+          "packagePath": "node_modules/path-to-regexp"
+        },
+        {
+          "name": "playwright",
+          "version": "1.65.0",
+          "packagePath": "node_modules/playwright"
+        },
+        {
+          "name": "playwright-core",
+          "version": "1.65.0",
+          "packagePath": "node_modules/playwright-core"
+        },
+        {
+          "name": "proxy-addr",
+          "version": "2.0.8",
+          "packagePath": "node_modules/proxy-addr"
+        },
+        {
+          "name": "qs",
+          "version": "6.17.1",
+          "packagePath": "node_modules/qs"
+        },
+        {
+          "name": "range-parser",
+          "version": "1.3.0",
+          "packagePath": "node_modules/range-parser"
+        },
+        {
+          "name": "raw-body",
+          "version": "3.0.2",
+          "packagePath": "node_modules/raw-body"
+        },
+        {
+          "name": "router",
+          "version": "2.2.0",
+          "packagePath": "node_modules/router"
+        },
+        {
+          "name": "safer-buffer",
+          "version": "2.1.2",
+          "packagePath": "node_modules/safer-buffer"
+        },
+        {
+          "name": "semver",
+          "version": "7.8.6",
+          "packagePath": "node_modules/semver"
+        },
+        {
+          "name": "send",
+          "version": "1.2.1",
+          "packagePath": "node_modules/send"
+        },
+        {
+          "name": "serve-static",
+          "version": "2.2.1",
+          "packagePath": "node_modules/serve-static"
+        },
+        {
+          "name": "setprototypeof",
+          "version": "1.2.0",
+          "packagePath": "node_modules/setprototypeof"
+        },
+        {
+          "name": "side-channel",
+          "version": "1.1.1",
+          "packagePath": "node_modules/side-channel"
+        },
+        {
+          "name": "side-channel-list",
+          "version": "1.0.1",
+          "packagePath": "node_modules/side-channel-list"
+        },
+        {
+          "name": "side-channel-map",
+          "version": "1.0.1",
+          "packagePath": "node_modules/side-channel-map"
+        },
+        {
+          "name": "side-channel-weakmap",
+          "version": "1.0.2",
+          "packagePath": "node_modules/side-channel-weakmap"
+        },
+        {
+          "name": "statuses",
+          "version": "2.0.2",
+          "packagePath": "node_modules/statuses"
+        },
+        {
+          "name": "toidentifier",
+          "version": "1.0.1",
+          "packagePath": "node_modules/toidentifier"
+        },
+        {
+          "name": "type-is",
+          "version": "2.1.0",
+          "packagePath": "node_modules/type-is"
+        },
+        {
+          "name": "unpipe",
+          "version": "1.0.0",
+          "packagePath": "node_modules/unpipe"
+        },
+        {
+          "name": "vary",
+          "version": "1.1.2",
+          "packagePath": "node_modules/vary"
+        },
+        {
+          "name": "wrappy",
+          "version": "1.0.2",
+          "packagePath": "node_modules/wrappy"
+        },
+        {
+          "name": "yaml",
+          "version": "2.9.1",
+          "packagePath": "node_modules/yaml"
+        }
+      ],
+      "directDependencies": [
+        {
+          "name": "@babel/parser",
+          "specifier": "^8.1.0",
+          "lockedVersion": "8.1.2",
+          "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.2.tgz",
+          "integrity": "sha512-ZDKU7vaX0VORd2BhaO+3FKr/30TKjbUy3SMZcydiPngnAb+MesgUoh5SJcE5EwEyBj14M5J6fK56GuBqvYmOpw=="
+        },
+        {
+          "name": "@babel/traverse",
+          "specifier": "^8.1.0",
+          "lockedVersion": "8.1.0",
+          "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.0.tgz",
+          "integrity": "sha512-oQ0QI6MR4cm6bOR/Ua5HLPxvO7vborT7Le5HNt9GmZUKpNsaPl2yj4gsQ440lXaZjc4vmUbSeVgEcK4cHuCL2A=="
+        },
+        {
+          "name": "cors",
+          "specifier": "^2.8.6",
+          "lockedVersion": "2.8.6",
+          "resolved": "https://registry.npmjs.org/cors/-/cors-2.8.6.tgz",
+          "integrity": "sha512-tJtZBBHA6vjIAaF6EnIaq6laBBP9aq/Y3ouVJjEfoHbRBcHBAHYcMh/w8LDrk2PvIMMq8gmopa5D4V8RmbrxGw=="
+        },
+        {
+          "name": "express",
+          "specifier": "^5.3.0",
+          "lockedVersion": "5.3.0",
+          "resolved": "https://registry.npmjs.org/express/-/express-5.3.0.tgz",
+          "integrity": "sha512-qCqy1xSoaugxOD4IVHb1ZWdkvCF2W3aE2okKouWj8VwJ+ztskSiXoBnCSJqfKT+cVPJhuJqe9YLbY425+Zh00g=="
+        },
+        {
+          "name": "playwright",
+          "specifier": "^1.64.1",
+          "lockedVersion": "1.65.0",
+          "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.65.0.tgz",
+          "integrity": "sha512-F3AMWcR44qMBt4kq+6Kb6mX7bjGXshktKFOPULd7reED6ZJWevjbNRqysP7q+AATE9kdPEZBibex1BYsvpVoeA=="
+        },
+        {
+          "name": "semver",
+          "specifier": "^7.8.6",
+          "lockedVersion": "7.8.6",
+          "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+          "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="
+        },
+        {
+          "name": "yaml",
+          "specifier": "^2.9.1",
+          "lockedVersion": "2.9.1",
+          "resolved": "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz",
+          "integrity": "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw=="
+        },
+        {
+          "name": "@playwright/test",
+          "specifier": "^1.65.0",
+          "lockedVersion": "1.65.0",
+          "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.65.0.tgz",
+          "integrity": "sha512-iGURLGuKDLakSEl7Pgfv8h7f+XLT+V861Wfhz0zlEl5nyFuKUopdkFBPKqTllTUp06aOwPuH8iuUEb3yp3MpbQ=="
+        }
+      ],
+      "findings": []
+    }
+  ],
+  "findings": [],
+  "preExec": {
+    "status": "CLEARED",
+    "findings": [],
+    "scannedFiles": 3957
+  },
+  "dependencyDiff": {
+    "status": "BASELINE_NOT_CONFIGURED",
+    "added": [],
+    "removed": [],
+    "changed": []
+  }
+}

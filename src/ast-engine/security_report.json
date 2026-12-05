@@ -17,7 +17,7 @@
             },
             "sink": {
                 "type": "innerHTML",
-                "file": "branch_sample.js",
+                "file": "fixtures/branch_sample.js",
                 "line": 19
             },
             "classification": "POTENTIALLY_REACHABLE",

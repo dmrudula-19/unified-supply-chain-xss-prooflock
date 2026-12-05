@@ -4,6 +4,7 @@ const path = require("node:path");
 const { analyzeProject } = require("./dependency_analyzer.js");
 const { checkRegistryMetadata } = require("./maintainer_risk.js");
 const { runProjectInstallSandbox } = require("./install_sandbox.js");
+const { writeDynamicTelemetryArtifact } = require("./dynamic_telemetry.js");
 
 const ROOT = path.resolve(__dirname, "../..");
 const ARTIFACT_DIR = path.join(ROOT, "artifacts");
@@ -41,9 +42,81 @@ function manifestResult(projectDirectory, runId) {
   return { runId, stage: 1, stageName: "manifest-and-lockfile-audit", ...analysis };
 }
 
+function compareDependencyGraphs(currentGraph, baselineGraph) {
+  const current = new Map(currentGraph.map((item) => [item.packagePath, item]));
+  const baseline = new Map(baselineGraph.map((item) => [item.packagePath, item]));
+  const added = [];
+  const removed = [];
+  const changed = [];
+
+  for (const [packagePath, item] of current) {
+    const previous = baseline.get(packagePath);
+    if (!previous) {
+      added.push(item);
+    } else if (previous.name !== item.name || previous.version !== item.version) {
+      changed.push({ packagePath, previous, current: item });
+    }
+  }
+  for (const [packagePath, item] of baseline) {
+    if (!current.has(packagePath)) removed.push(item);
+  }
+  return {
+    status: added.length || removed.length || changed.length ? "CHANGED" : "UNCHANGED",
+    added,
+    removed,
+    changed
+  };
+}
+
+function readBaselineGraph(options) {
+  if (options.baselineDependencyGraph !== undefined) {
+    if (!Array.isArray(options.baselineDependencyGraph)) {
+      throw new TypeError("baselineDependencyGraph must be an array.");
+    }
+    return options.baselineDependencyGraph;
+  }
+  const baselinePath = options.baselineReportPath || process.env.PROOFLOCK_BASELINE_REPORT;
+  if (!baselinePath) return null;
+  const report = JSON.parse(fs.readFileSync(path.resolve(baselinePath), "utf8"));
+  const graph = report.dependencyGraph || report.stage1?.dependencyGraph;
+  if (!Array.isArray(graph)) {
+    throw new TypeError("Baseline report must contain a dependencyGraph array.");
+  }
+  return graph;
+}
+
+function writeSupplyChainDynamicTelemetry(result, artifactDir = ARTIFACT_DIR) {
+  const stage3Results = result.stage3.results || [];
+  const monitorEvents = stage3Results.flatMap((stage) => stage.monitorEvents || []);
+  const networkEgress = (result.stage2.results || []).map((packageResult) => ({
+    source: "npm registry metadata check",
+    destination: "registry.npmjs.org",
+    package: packageResult.package,
+    status: packageResult.status
+  }));
+  const exitCode = result.finalReport.status === "BLOCKED" ? 1 : 0;
+  return writeDynamicTelemetryArtifact(
+    path.join(artifactDir, "latest_dynamic_telemetry.json"),
+    {
+      target: path.relative(ROOT, __filename).split(path.sep).join("/"),
+      project: result.finalReport.project,
+      status: result.finalReport.status,
+      runtime_status: exitCode === 0 ? "COMPLETED" : "FAILED",
+      exit_code: exitCode,
+      pipeline_status: result.finalReport.status,
+      monitorEvents,
+      network_egress: networkEgress,
+      network_egress_status: "Registry metadata checks and isolated lifecycle monitor events.",
+      syscall_trace: [],
+      syscall_trace_status: "UNAVAILABLE"
+    }
+  );
+}
+
 async function runSupplyChainPipeline(options = {}) {
   const runId = options.runId || crypto.randomUUID();
   const projectDirectory = path.resolve(options.projectDirectory || ROOT);
+  const projectPath = path.relative(ROOT, projectDirectory).split(path.sep).join("/") || ".";
   const artifactDir = path.resolve(options.artifactDir || ARTIFACT_DIR);
   const registryCheck = options.registryCheck || checkRegistryMetadata;
   const sandboxRun = options.sandboxRun || runProjectInstallSandbox;
@@ -52,6 +125,11 @@ async function runSupplyChainPipeline(options = {}) {
   const blockOnHighRisk = options.blockOnHighRisk ??
     process.env.PROOFLOCK_BLOCK_ON_HIGH_RISK !== "false";
   const startedAt = new Date();
+  const baselineGraph = readBaselineGraph(options);
+  const allowNewDependencies = options.allowNewDependencies ??
+    process.env.PROOFLOCK_ALLOW_NEW_DEPENDENCIES === "true";
+  const allowDependencyChanges = options.allowDependencyChanges ??
+    process.env.PROOFLOCK_ALLOW_DEPENDENCY_CHANGES === "true";
   let stage1;
   let stage2;
   let stage3;
@@ -67,6 +145,9 @@ async function runSupplyChainPipeline(options = {}) {
       error: error.message
     };
   }
+  stage1.dependencyDiff = baselineGraph
+    ? compareDependencyGraphs(stage1.dependencyGraph || [], baselineGraph)
+    : { status: "BASELINE_NOT_CONFIGURED", added: [], removed: [], changed: [] };
   writeArtifact("stage1_telemetry.json", stage1, artifactDir);
 
   if (stage1.status === "ERROR") {
@@ -139,24 +220,28 @@ async function runSupplyChainPipeline(options = {}) {
   const blocked = stage1.status === "ERROR" ||
     stage2.status === "INCOMPLETE" ||
     failedSandboxRuns.length > 0 ||
+    (stage1.dependencyDiff.added.length > 0 && !allowNewDependencies) ||
+    (stage1.dependencyDiff.changed.length > 0 && !allowDependencyChanges) ||
     (blockOnHighRisk && (highRiskLockFindings.length > 0 || highRiskRegistryPackages.length > 0));
   const completedAt = new Date();
   const stage4 = {
     pipeline: "ProofLock Supply-Chain Ingestion and Installation Security",
     runId,
+    project: projectPath,
     stage: 4,
     stageName: "policy-decision-and-evidence-aggregation",
     status: blocked ? "BLOCKED" : "COMPLETED",
     startedAt: startedAt.toISOString(),
     completedAt: completedAt.toISOString(),
     durationMs: completedAt.getTime() - startedAt.getTime(),
-    policy: { blockOnHighRisk },
+    policy: { blockOnHighRisk, allowNewDependencies, allowDependencyChanges },
     summary: {
       dependencyCount: stage1.totalDependencies || 0,
       registryPackagesChecked: stage2.checkedPackages || 0,
       highRiskLockFindings: highRiskLockFindings.length,
       highRiskRegistryPackages: highRiskRegistryPackages.length,
       unknownRegistryPackages: unknownRegistryPackages.length,
+      addedDependencies: stage1.dependencyDiff.added.length,
       declaredDependenciesInInstall: stage3.declaredDependencyCount || 0,
       failedSandboxRuns: failedSandboxRuns.length
     },
@@ -177,11 +262,14 @@ async function runSupplyChainPipeline(options = {}) {
   const finalReport = {
     pipeline: "ProofLock Supply-Chain Ingestion and Installation Security",
     runId,
+    project: projectPath,
     status: stage4.status,
     startedAt: startedAt.toISOString(),
     completedAt: completedAt.toISOString(),
     summary: stage4.summary,
     stages: stage4.stages,
+    dependencyGraph: stage1.dependencyGraph || [],
+    dependencyDiff: stage1.dependencyDiff,
     evidenceFiles: stage4.evidenceFiles
   };
   writeArtifact("final_report.json", finalReport, artifactDir);
@@ -191,11 +279,35 @@ async function runSupplyChainPipeline(options = {}) {
 if (require.main === module) {
   runSupplyChainPipeline().then((result) => {
     console.log(JSON.stringify(result.finalReport, null, 2));
-    if (result.finalReport.status === "BLOCKED") process.exitCode = 1;
+    const telemetry = writeSupplyChainDynamicTelemetry(result);
+    const exitCode = telemetry.exit_code;
+    if (exitCode !== 0) process.exitCode = exitCode;
   }).catch((error) => {
+    writeDynamicTelemetryArtifact(
+      path.join(ARTIFACT_DIR, "latest_dynamic_telemetry.json"),
+      {
+        target: path.relative(ROOT, __filename).split(path.sep).join("/"),
+        status: "PIPELINE_ERROR",
+        runtime_status: "FAILED",
+        exit_code: 1,
+        runtimeOutputs: { stdout: "", stderr: error.message },
+        monitorEvents: [],
+        network_egress: [],
+        network_egress_status: "No outbound attempts were recorded.",
+        syscall_trace: [],
+        syscall_trace_status: "UNAVAILABLE"
+      }
+    );
     console.error("Supply-chain pipeline failed:", error);
     process.exitCode = 1;
   });
 }
 
-module.exports = { runSupplyChainPipeline, mapWithConcurrency, writeArtifact };
+module.exports = {
+  runSupplyChainPipeline,
+  mapWithConcurrency,
+  writeArtifact,
+  writeSupplyChainDynamicTelemetry,
+  compareDependencyGraphs,
+  readBaselineGraph
+};

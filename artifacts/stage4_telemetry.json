@@ -1,0 +1,38 @@
+{
+  "pipeline": "ProofLock Supply-Chain Ingestion and Installation Security",
+  "runId": "053d9403-3ea8-4eaa-ad22-26f4a764392e",
+  "project": ".",
+  "stage": 4,
+  "stageName": "policy-decision-and-evidence-aggregation",
+  "status": "BLOCKED",
+  "startedAt": "2026-12-05T05:27:18.547Z",
+  "completedAt": "2026-12-05T05:27:29.945Z",
+  "durationMs": 11398,
+  "policy": {
+    "blockOnHighRisk": true,
+    "allowNewDependencies": false,
+    "allowDependencyChanges": false
+  },
+  "summary": {
+    "dependencyCount": 8,
+    "registryPackagesChecked": 89,
+    "highRiskLockFindings": 0,
+    "highRiskRegistryPackages": 0,
+    "unknownRegistryPackages": 0,
+    "addedDependencies": 0,
+    "declaredDependenciesInInstall": 8,
+    "failedSandboxRuns": 1
+  },
+  "stages": {
+    "stage1": "AUDITED",
+    "stage2": "COMPLETED",
+    "stage3": "COMPLETED_WITH_FINDINGS"
+  },
+  "evidenceFiles": [
+    "stage1_telemetry.json",
+    "stage2_telemetry.json",
+    "stage3_telemetry.json",
+    "stage4_telemetry.json",
+    "final_report.json"
+  ]
+}

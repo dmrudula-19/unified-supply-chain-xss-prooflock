@@ -1,0 +1,28 @@
+{
+  "runId": "053d9403-3ea8-4eaa-ad22-26f4a764392e",
+  "stage": 3,
+  "stageName": "isolated-lifecycle-install",
+  "status": "COMPLETED_WITH_FINDINGS",
+  "declaredDependencyCount": 8,
+  "results": [
+    {
+      "project": "unified-supply-chain-xss-prooflock",
+      "lockfile": "package-lock.json",
+      "packageManager": "npm",
+      "status": "PREPARATION_FAILED",
+      "startedAt": "2026-12-05T05:27:29.721Z",
+      "finishedAt": "2026-12-05T05:27:29.942Z",
+      "preparation": {
+        "exitCode": 1,
+        "timedOut": false,
+        "error": null,
+        "stdout": "",
+        "stderr": "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.",
+        "outputTruncated": false,
+        "containerName": "prooflock-install-05963d2d1fa5"
+      },
+      "lifecycleExecution": null,
+      "cleanupCompleted": true
+    }
+  ]
+}

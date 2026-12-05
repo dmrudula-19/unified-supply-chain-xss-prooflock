@@ -4,8 +4,8 @@ const traverse = require("@babel/traverse").default;
 
 const path = require("path");
 
-// Accept the file path from Python (process.argv[2]), fallback to sample.js if none provided
-const inputPath = process.argv[2] || "./sample.js";
+// Accept the file path from Python (process.argv[2]), default to the bundled sample
+const inputPath = process.argv[2] || path.join(__dirname, "fixtures", "sample.js");
 const filePath = path.resolve(process.cwd(), inputPath);
 
 const code = fs.readFileSync(filePath, "utf8");
